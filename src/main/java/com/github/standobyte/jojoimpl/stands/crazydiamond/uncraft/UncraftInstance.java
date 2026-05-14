@@ -3,20 +3,26 @@ package com.github.standobyte.jojoimpl.stands.crazydiamond.uncraft;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.github.standobyte.jojo.core.JojoMod;
 import com.github.standobyte.jojo.util.functions.ItemUtil;
 import com.github.standobyte.jojo.util.objects_mc.ItemStackCountMap;
+import com.github.standobyte.jojo.util.random_mc_helpers.PickTreeVariantFromBiome;
+import com.github.standobyte.jojo.util.random_mc_helpers.PickTreeVariantFromBiome.TreeVariant;
+import com.mojang.datafixers.util.Pair;
 
+import net.minecraft.core.Holder;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.biome.Biome;
 
 public class UncraftInstance {
 	protected UncraftRecipe recipe;
 	protected ItemStack targetStack;
 	
 	public List<ItemStack> bucketsToShrink;
-	public List<List<ItemStack>> ingredientsResolved = new ArrayList<>();
+	public List<Pair<UncraftIngredient, List<ItemStack>>> ingredientsResolved = new ArrayList<>();
 
 	public UncraftInstance(UncraftRecipe recipe, ItemStack targetStack) {
 		this.recipe = recipe;
@@ -51,7 +57,7 @@ public class UncraftInstance {
 						
 						if (bucketsToShrink == null) bucketsToShrink = new ArrayList<>();
 						bucketsToShrink.add(remainder);
-						ingredientsResolved.add(ingrVariants);
+						ingredientsResolved.add(Pair.of(ingr, ingrVariants));
 						break;
 					}
 				}
@@ -59,7 +65,7 @@ public class UncraftInstance {
 			
 			if (ingrVariants == null && ingr.noRemainder != null) {
 				ingrVariants = ingr.noRemainder;
-				ingredientsResolved.add(ingrVariants);
+				ingredientsResolved.add(Pair.of(ingr, ingrVariants));
 			}
 			
 			if (ingrVariants == null) {
@@ -71,24 +77,34 @@ public class UncraftInstance {
 	}
 	
 	public void doItemPermutations(RandomSource random, LivingEntity user, Container inventory) {
-		List<ItemStack> resolvedIngredients = new ArrayList<>(recipe.ingredients.size());
-		for (List<ItemStack> ingrVariants : this.ingredientsResolved) {
-			if (ingrVariants != null && ingrVariants.size() > 0) {
-				ItemStack ingrItem = ingrVariants.get(random.nextInt(ingrVariants.size())).copy();
-				if (!ingrItem.isEmpty()) {
-					resolvedIngredients.add(ingrItem);
-				}
-			}
-		}
-		
-		for (ItemStack ingrItem : resolvedIngredients) {
-			ItemUtil.giveItemTo(user, ingrItem, true);
-		}
 		targetStack.shrink(recipe.resultCount);
 		
 		if (bucketsToShrink != null && inventory != null) {
 			for (ItemStack item : bucketsToShrink) {
 				ItemUtil.shrinkItems(inventory, item, item.getCount());
+			}
+		}
+		
+		Holder<Biome> biome = null;
+		for (var ingredient : this.ingredientsResolved) {
+			List<ItemStack> itemVariants = ingredient.getSecond();
+			if (itemVariants != null && itemVariants.size() > 0) {
+				UncraftIngredient recipeIngr = ingredient.getFirst();
+				ItemStack pickedItem = ItemStack.EMPTY;
+				if (recipeIngr.isWoodenItemTag) {
+					if (biome == null) biome = user.level().getBiome(user.blockPosition());
+					
+					TreeVariant treeVariant = PickTreeVariantFromBiome.pick(biome, random);
+					if (treeVariant != null) {
+						pickedItem = treeVariant.pickForUncraft(itemVariants);
+					}
+				}
+				if (pickedItem.isEmpty()) {
+					pickedItem = itemVariants.get(random.nextInt(itemVariants.size()));
+				}
+				if (!pickedItem.isEmpty()) {
+					ItemUtil.giveItemTo(user, pickedItem.copy(), true);
+				}
 			}
 		}
 	}

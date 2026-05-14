@@ -8,6 +8,8 @@ import java.util.Map;
 
 import javax.annotation.Nullable;
 
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -15,6 +17,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 public class UncraftIngredient {
 	@Nullable public List<ItemStack> noRemainder;
 	@Nullable public Map<ItemStack, List<ItemStack>> fromRemainder;
+	public boolean isWoodenItemTag = false;
 	
 	public UncraftIngredient(List<ItemStack> noRemainder, Map<ItemStack, List<ItemStack>> fromRemainder) {
 		this.noRemainder = noRemainder;
@@ -64,7 +67,33 @@ public class UncraftIngredient {
 			}
 		}
 		
-		return new UncraftIngredient(noRemainder, withRemainder);
+		UncraftIngredient res = new UncraftIngredient(noRemainder, withRemainder);
+		
+		if (!ingredient.isCustom()) {
+			Ingredient.Value[] values = ingredient.getValues();
+			if (values.length == 1 && values[0] instanceof Ingredient.TagValue tagValue) {
+				TagKey<Item> tag = tagValue.tag();
+				if (
+						tag == ItemTags.LOGS ||
+						tag == ItemTags.PLANKS ||
+						tag == ItemTags.WOODEN_SLABS ||
+						tag == ItemTags.WOODEN_BUTTONS ||
+						tag == ItemTags.WOODEN_DOORS ||
+						tag == ItemTags.WOODEN_STAIRS ||
+						tag == ItemTags.WOODEN_FENCES ||
+						tag == ItemTags.FENCE_GATES || 
+						tag == ItemTags.WOODEN_PRESSURE_PLATES || 
+						tag == ItemTags.WOODEN_TRAPDOORS || 
+						tag == ItemTags.SAPLINGS || 
+						tag == ItemTags.LEAVES || 
+						tag == ItemTags.SIGNS || 
+						tag == ItemTags.HANGING_SIGNS) {
+					res.isWoodenItemTag = true;
+				}
+			}
+		}
+		
+		return res;
 	}
 	
 }
