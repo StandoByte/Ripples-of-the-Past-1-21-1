@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import com.github.standobyte.jojoimpl.stands.crazydiamond.UncraftRecipes;
+import com.github.standobyte.jojoimpl.stands.crazydiamond.uncraft.UncraftHandler;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.crafting.RecipeManager;
@@ -18,12 +18,12 @@ public class OnRecipeUpdate {
 
 	@Inject(method = "apply", at = @At("TAIL"))
 	public void onServer(CallbackInfo ci) {
-		UncraftRecipes.clear(false);
+		UncraftHandler._server.reInit((RecipeManager) (Object) this, registries);
 	}
 
 	@Inject(method = "replaceRecipes", at = @At("TAIL"))
 	public void onClient(CallbackInfo ci) {
-		UncraftRecipes.clear(true);
+		UncraftHandler._client.reInit((RecipeManager) (Object) this, registries);
 	}
 
 }

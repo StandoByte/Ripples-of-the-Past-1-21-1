@@ -6,7 +6,6 @@ import javax.annotation.Nullable;
 
 import com.github.standobyte.jojo.client.input.AbilityInputState;
 import com.github.standobyte.jojo.client.input.InputHandler;
-import com.github.standobyte.jojo.core.JojoMod;
 import com.github.standobyte.jojo.powersystem.Power;
 import com.github.standobyte.jojo.powersystem.ability.AbilityId;
 import com.github.standobyte.jojo.powersystem.ability.AbilityType;
@@ -18,10 +17,11 @@ import com.github.standobyte.jojo.powersystem.entityaction.type.EntityActionType
 import com.github.standobyte.jojo.powersystem.standpower.StandPower;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntityAbility;
-import com.github.standobyte.jojo.util.functions.ItemUtil;
 import com.github.standobyte.jojo.util.functions_network.NetworkUtil;
 import com.github.standobyte.jojo.util.objects_mc.ContainerSlotInput;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDRepairItemAbility.ItemRepairResult;
+import com.github.standobyte.jojoimpl.stands.crazydiamond.uncraft.UncraftInstance;
+import com.github.standobyte.jojoimpl.stands.crazydiamond.uncraft.UncraftHandler;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -29,12 +29,11 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
 
 public class CrazyDUncraftItemAbility extends StandEntityAbility {
@@ -73,8 +72,10 @@ public class CrazyDUncraftItemAbility extends StandEntityAbility {
 					if (hovered != null) {
 						ItemStack item = hovered.getItem();
 						if (!item.isEmpty()) {
-							UncraftRecipes recipes = UncraftRecipes.get(level);
-							active = recipes.exists(item);
+							Container inventory = context.getUser() instanceof Player player ? player.getInventory() : null;
+							UncraftHandler recipes = UncraftHandler.get(level);
+							var fitting = recipes.getFittingFor(item, inventory);
+							active = fitting != null && !fitting.isEmpty();
 						}
 					}
 				}
@@ -113,6 +114,7 @@ public class CrazyDUncraftItemAbility extends StandEntityAbility {
 		@Override
 		public void actionTick() {
 			Level level = level();
+			Container inventory = getPowerUser() instanceof Player player ? player.getInventory() : null;
 			if (!level.isClientSide()) {
 				if (repairedStack.isEmpty()) {
 					setPhase(ActionPhase.RECOVERY, 0);
@@ -125,27 +127,12 @@ public class CrazyDUncraftItemAbility extends StandEntityAbility {
 					ItemRepairResult repairProgress = CrazyDRepairItemAbility.repairTick(user, stand, repairedStack, tick);
 					if (isEnchantedBook || (!repairProgress.isRepairing && CrazyDRepairItemAbility.isItemTransformationTick(tick, stand))) {
 						RandomSource random = level.random;
-						UncraftRecipes recipes = UncraftRecipes.get(level);
+						UncraftHandler recipes = UncraftHandler.get(level);
 						if (recipes != null) {
-							UncraftRecipes.RecipeData recipe = recipes.get(repairedStack, performer.getRandom(), level);
+							UncraftInstance recipe = recipes.get(repairedStack, user, inventory, random);
 							if (recipe != null) {
-								boolean gaveIngredients = false;
-								for (Ingredient ingredient : recipe.ingredients()) {
-									ItemStack[] ingrItems = ingredient.getItems();
-									if (ingrItems.length > 0) {
-										ItemStack ingrItem = ingrItems[random.nextInt(ingrItems.length)].copy();
-										if (!ingrItem.isEmpty()) {
-											if (ingrItem.getItem() == Items.BARRIER) {
-												JojoMod.LOGGER.debug("WEEWOO");
-											}
-											ItemUtil.giveItemTo(user, ingrItem, true);
-											gaveIngredients = true;
-										}
-									}
-								}
-								if (gaveIngredients) {
-									repairedStack.shrink(recipe.resultCount());
-								}
+								recipe.doItemPermutations(random, user, inventory);
+								
 								StandPower userPower = stand.getUserPower();
 								if (userPower != null) {
 									userPower.addExp(0.02f);
