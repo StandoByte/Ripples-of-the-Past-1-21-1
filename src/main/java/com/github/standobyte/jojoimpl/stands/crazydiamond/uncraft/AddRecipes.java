@@ -29,12 +29,12 @@ public class AddRecipes {
 
 	// TODO ban items present in blasting recipes
 	// TODO revert brewing recipes
-	// TODO revert nbt recipes (including netherite armor)
+	// TODO revert nbt recipes (including netherite armor & armor trims)
 	// TODO clear Items.FILLED_MAP - free up the map id
 	public static void init(Map<Item, List<UncraftRecipe>> target, RecipeManager recipeManager, HolderLookup.Provider trims) {
-		for (RecipeHolder<SmithingRecipe> recipeHolder : recipeManager.getAllRecipesFor(RecipeType.SMITHING)) {
-			addRecipe(target, recipeHolder.value(), trims);
-		}
+//		for (RecipeHolder<SmithingRecipe> recipeHolder : recipeManager.getAllRecipesFor(RecipeType.SMITHING)) {
+//			addRecipe(target, recipeHolder.value(), trims);
+//		}
 		for (RecipeHolder<SmeltingRecipe> recipeHolder : recipeManager.getAllRecipesFor(RecipeType.SMELTING)) {
 			addRecipe(target, recipeHolder.value(), trims);
 		}
