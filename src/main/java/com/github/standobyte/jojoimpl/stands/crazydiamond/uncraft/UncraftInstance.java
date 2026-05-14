@@ -82,7 +82,6 @@ public class UncraftInstance {
 		}
 		
 		for (ItemStack ingrItem : resolvedIngredients) {
-			// FIXME doesn't give you items with full inventory?
 			ItemUtil.giveItemTo(user, ingrItem, true);
 		}
 		targetStack.shrink(recipe.resultCount);
