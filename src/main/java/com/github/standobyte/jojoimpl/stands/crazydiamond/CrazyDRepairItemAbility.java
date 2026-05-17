@@ -4,8 +4,14 @@ import java.util.Optional;
 
 import javax.annotation.Nullable;
 
+import com.github.standobyte.jojo.client.ClientProxy;
 import com.github.standobyte.jojo.client.input.AbilityInputState;
 import com.github.standobyte.jojo.client.input.InputHandler;
+import com.github.standobyte.jojo.client.particle.inventory.ScreenParticlesHandler;
+import com.github.standobyte.jojo.client.sound.ClientsideSoundsHelper;
+import com.github.standobyte.jojo.client.sound.sounds.EntityLingeringSoundInstance;
+import com.github.standobyte.jojo.client.sound.sounds.EntityStoppableSoundInstance;
+import com.github.standobyte.jojo.init.ModSoundEvents;
 import com.github.standobyte.jojo.powersystem.Power;
 import com.github.standobyte.jojo.powersystem.ability.AbilityId;
 import com.github.standobyte.jojo.powersystem.ability.AbilityType;
@@ -106,13 +112,47 @@ public class CrazyDRepairItemAbility extends StandEntityAbility {
 		public void extraClientInput(FriendlyByteBuf input) {
 			inputInvSlot = NetworkUtil.readOptional(input, ContainerSlotInput.STREAM_CODEC);
 		}
+		
+		// sync the target slot back to the user too
+		@Override
+		public void toBuf(FriendlyByteBuf buf) {
+			NetworkUtil.writeOptional(inputInvSlot, buf, ContainerSlotInput.STREAM_CODEC);
+		}
+
+		@Override
+		public void fromBuf(FriendlyByteBuf buf) {
+			inputInvSlot = NetworkUtil.readOptional(buf, ContainerSlotInput.STREAM_CODEC);
+		}
+
 
 		@Override
 		public void onActionSet(@Nullable EntityActionInstance prevAction) {
-			if (inputInvSlot != null && inputInvSlot.isPresent() && powerUser.getEntity(level()) instanceof Player player) {
+			Level level = level();
+			if (inputInvSlot != null && inputInvSlot.isPresent() && powerUser.getEntity(level) instanceof Player player) {
 				repairedStack = inputInvSlot.get().getItem(player);
+				if (level.isClientSide() && canBeRepaired(repairedStack) && performer instanceof StandEntity standEntity) {
+					ClientsideSoundsHelper.playNonVanillaClassSound(new EntityLingeringSoundInstance(ClientsideSoundsHelper.withStandSkin(
+							ModSoundEvents.CRAZY_DIAMOND_FIX_STARTED.get(), standEntity), 
+							standEntity.getSoundSource(), 1, 1, standEntity, level));
+					
+					ClientsideSoundsHelper.playNonVanillaClassSound(new EntityStoppableSoundInstance(ClientsideSoundsHelper.withStandSkin(
+							ModSoundEvents.CRAZY_DIAMOND_FIX_LOOP.get(), standEntity), 
+							standEntity.getSoundSource(), 1, 1, standEntity, level.random.nextLong(), 
+							() -> this.isOver() || this.phase == ActionPhase.RECOVERY));
+				}
 			}
 		}
+		
+		@Override
+		public void onActionCleared(@Nullable EntityActionInstance newAction) {
+			Level level = level();
+			if (level.isClientSide() && performer instanceof StandEntity standEntity) {
+				ClientsideSoundsHelper.playNonVanillaClassSound(new EntityLingeringSoundInstance(ClientsideSoundsHelper.withStandSkin(
+						ModSoundEvents.CRAZY_DIAMOND_FIX_ENDED.get(), standEntity), 
+						standEntity.getSoundSource(), 1, 1, standEntity, level));
+			}
+		}
+
 
 		@Override
 		public void actionTick() {
@@ -131,6 +171,9 @@ public class CrazyDRepairItemAbility extends StandEntityAbility {
 						}
 					}
 				}
+			}
+			else if (getPowerUser() == ClientProxy.getClientPlayer()) {
+				ScreenParticlesHandler.INSTANCE.addFromSlot(inputInvSlot);
 			}
 		}
 
