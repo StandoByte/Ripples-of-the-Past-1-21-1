@@ -32,9 +32,9 @@ import com.github.standobyte.jojo.subsystems.ServerBlockDestroyTracker;
 import com.github.standobyte.jojo.subsystems.ServerBlockDestroyTracker.BlockBreakResult;
 import com.github.standobyte.jojo.subsystems.entity_grab.LivingComponentGrab;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
+import com.github.standobyte.jojo.subsystems.target.ActionTarget.TargetType;
 import com.github.standobyte.jojo.subsystems.target.AimingEntity;
 import com.github.standobyte.jojo.subsystems.target.HitResultUtil;
-import com.github.standobyte.jojo.subsystems.target.ActionTarget.TargetType;
 import com.github.standobyte.jojo.util.OOPMoment;
 import com.github.standobyte.v1_21_4_stuff.missingmethods._EntitySelector;
 
@@ -142,14 +142,11 @@ public class StandEntityPunchAbility extends StandEntityAbility {
 								stand.getSoundSource(), 1, 1);
 					}
 					
-					stand.addFinisherMeter(0.2f);
-					switch (target.getType()) {
-						case ENTITY -> hitEntity(target, level, stand);
-						case BLOCK -> hitBlock(target, level, stand);
-						default -> {}
-					}
+					standPunch(target, 
+							() -> hitEntity(target, level, stand), 
+							() -> hitBlock(target, level, stand));
 
-					punchedTarget = target;
+					stand.addFinisherMeter(0.2f);
 					standPower.consumeStamina(10);
 				}
 				/*
@@ -169,7 +166,7 @@ public class StandEntityPunchAbility extends StandEntityAbility {
 			}
 		}
 		
-		protected void hitEntity(ActionTarget target, Level level, StandEntity stand) {
+		protected boolean hitEntity(ActionTarget target, Level level, StandEntity stand) {
 			Entity targetEntity = target.getMainEntity();
 			if (targetEntity instanceof LivingEntity targetLiving) {
                 DamageSource dmgSource = makePunchDamageSource();
@@ -177,10 +174,13 @@ public class StandEntityPunchAbility extends StandEntityAbility {
 				if (standEntityAttack(stand, targetLiving, dmgSource, dmgAmount)) {
 					stand.addFinisherMeter(0.2f);
 				}
+				return true;
 			}
+			
+			return false;
 		}
 		
-		protected void hitBlock(ActionTarget target, Level level, StandEntity stand) {
+		protected boolean hitBlock(ActionTarget target, Level level, StandEntity stand) {
 			BlockPos blockPos = target.getBlockPos();
 			BlockState blockState = level.getBlockState(blockPos);
 			
@@ -190,43 +190,45 @@ public class StandEntityPunchAbility extends StandEntityAbility {
 			
 			BlockBreakResult blockPunch = ServerBlockDestroyTracker.addBlockDestroyProgress((ServerLevel) level, stand, 
 					blockPos, blockState, blockDamage / blockHardness);
-			if (blockPunch.progressNew < 1) return;
-			
-			boolean dropBlock = !isUserCreative();
-			level.destroyBlock(blockPos, dropBlock, stand);
-			blockDamage -= blockPunch.progressAdded * blockHardness;
-
-			// add cracks to the blocks around
-			if (blockDamage > 0) {
-				float aroundDamageTotal = blockDamage;
-				List<BlockPosState> blocksAround = new ArrayList<>(25);
-				BlockPos.MutableBlockPos nearbyPos = new BlockPos.MutableBlockPos();
-				int centerX = blockPos.getX();
-				int centerY = blockPos.getY();
-				int centerZ = blockPos.getZ();
-				for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
-					int manhattanDist = Math.abs(x) + Math.abs(y) + Math.abs(z);
-					if (manhattanDist > 0 && manhattanDist < 3) {
-						nearbyPos.set(centerX + x, centerY + y, centerZ + z);
-						BlockState nearbyState = level.getBlockState(nearbyPos);
-						if (!nearbyState.isEmpty() && nearbyState.getDestroySpeed(level, nearbyPos) > 0) {
-							blocksAround.add(new BlockPosState(nearbyPos.immutable(), nearbyState, manhattanDist));
+			if (blockPunch.progressNew >= 1) {
+				boolean dropBlock = !isUserCreative();
+				level.destroyBlock(blockPos, dropBlock, stand);
+				blockDamage -= blockPunch.progressAdded * blockHardness;
+				
+				// add cracks to the blocks around
+				if (blockDamage > 0) {
+					float aroundDamageTotal = blockDamage;
+					List<BlockPosState> blocksAround = new ArrayList<>(25);
+					BlockPos.MutableBlockPos nearbyPos = new BlockPos.MutableBlockPos();
+					int centerX = blockPos.getX();
+					int centerY = blockPos.getY();
+					int centerZ = blockPos.getZ();
+					for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
+						int manhattanDist = Math.abs(x) + Math.abs(y) + Math.abs(z);
+						if (manhattanDist > 0 && manhattanDist < 3) {
+							nearbyPos.set(centerX + x, centerY + y, centerZ + z);
+							BlockState nearbyState = level.getBlockState(nearbyPos);
+							if (!nearbyState.isEmpty() && nearbyState.getDestroySpeed(level, nearbyPos) > 0) {
+								blocksAround.add(new BlockPosState(nearbyPos.immutable(), nearbyState, manhattanDist));
+							}
+						}
+					}
+					if (!blocksAround.isEmpty()) {
+						Collections.shuffle(blocksAround);
+						for (BlockPosState block : blocksAround) {
+							blockHardness = StandStatFormulas.getBlockHardness(standStrength, block.blockState, level, block.blockPos);
+							float multiplier = (0.5f + 0.5f * OOPMoment.RANDOM.nextFloat()) / block.manhattanDist;
+							float damageToDeal = Math.min(blockDamage, aroundDamageTotal / blocksAround.size() * multiplier);
+							blockPunch = ServerBlockDestroyTracker.addBlockDestroyProgress((ServerLevel) level, stand, 
+									block.blockPos, block.blockState, damageToDeal / blockHardness, false);
+							blockDamage -= blockPunch.progressAdded * blockHardness;
+							if (blockDamage <= 0) break;
 						}
 					}
 				}
-				if (!blocksAround.isEmpty()) {
-					Collections.shuffle(blocksAround);
-					for (BlockPosState block : blocksAround) {
-						blockHardness = StandStatFormulas.getBlockHardness(standStrength, block.blockState, level, block.blockPos);
-						float multiplier = (0.5f + 0.5f * OOPMoment.RANDOM.nextFloat()) / block.manhattanDist;
-						float damageToDeal = Math.min(blockDamage, aroundDamageTotal / blocksAround.size() * multiplier);
-						blockPunch = ServerBlockDestroyTracker.addBlockDestroyProgress((ServerLevel) level, stand, 
-								block.blockPos, block.blockState, damageToDeal / blockHardness, false);
-						blockDamage -= blockPunch.progressAdded * blockHardness;
-						if (blockDamage <= 0) break;
-					}
-				}
 			}
+			
+			return true;
 		}
 		protected static record BlockPosState(BlockPos blockPos, BlockState blockState, int manhattanDist) {}
 		

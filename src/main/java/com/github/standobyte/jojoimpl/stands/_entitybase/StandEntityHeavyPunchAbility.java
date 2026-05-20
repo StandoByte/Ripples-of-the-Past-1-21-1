@@ -39,8 +39,8 @@ import com.github.standobyte.jojo.powersystem.standpower.entity.StandOffsetFromU
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandStatFormulas;
 import com.github.standobyte.jojo.subsystems.entity_grab.LivingComponentGrab;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
-import com.github.standobyte.jojo.subsystems.target.AimingEntity;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget.TargetType;
+import com.github.standobyte.jojo.subsystems.target.AimingEntity;
 import com.github.standobyte.jojo.util.functions.JojoModUtil;
 import com.github.standobyte.jojo.util.functions_network.StreamCodecs;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDBlockBulletAbility;
@@ -191,13 +191,10 @@ public class StandEntityHeavyPunchAbility extends StandEntityAbility {
 					float dmgAmount = StandStatFormulas.getHeavyAttackDamage(stand.getAttackDamage());
 					float explRadius = Math.min((float) stand.getAttackDamage() * 0.125f, 10);
 
-					switch (target.getType()) {
-						case ENTITY -> hitEntity(target, level, stand, dmgSource, dmgAmount, explRadius);
-						case BLOCK -> hitBlock(target, level, stand, dmgSource, dmgAmount, explRadius);
-						default -> {}
-					}
+					standPunch(target, 
+							() -> hitEntity(target, level, stand, dmgSource, dmgAmount, explRadius), 
+							() -> hitBlock(target, level, stand, dmgSource, dmgAmount, explRadius));
 
-					punchedTarget = target;
 					standPower.consumeStamina(50);
 					stand.consumeFinisherMeter(1.0001f);
 				}
@@ -210,7 +207,7 @@ public class StandEntityHeavyPunchAbility extends StandEntityAbility {
 			}
 		}
 		
-		protected void hitEntity(ActionTarget target, Level level, StandEntity stand, 
+		protected boolean hitEntity(ActionTarget target, Level level, StandEntity stand, 
 				DamageSource dmgSource, float dmgAmount, float explRadius) {
 			Entity targetEntity = target.getMainEntity();
 			if (targetEntity instanceof LivingEntity targetLiving) {
@@ -243,7 +240,10 @@ public class StandEntityHeavyPunchAbility extends StandEntityAbility {
 						.withImpactExplosion(Math.max(explRadius - 0.5f, 0), null, 0);
 					}
 				}
+				return true;
 			}
+			
+			return false;
 		}
 		
 		protected void addKnockback(DamageSource dmgSource) {
@@ -251,7 +251,7 @@ public class StandEntityHeavyPunchAbility extends StandEntityAbility {
 			knockback.jojo_ripples$modifyKnockback(1f, 1);
 		}
 		
-		protected void hitBlock(ActionTarget target, Level level, StandEntity stand, 
+		protected boolean hitBlock(ActionTarget target, Level level, StandEntity stand, 
 				DamageSource dmgSource, float dmgAmount, float explRadius) {
 			BlockPos blockPos = target.getBlockPos();
 			Direction face = target.getFace();
@@ -267,6 +267,8 @@ public class StandEntityHeavyPunchAbility extends StandEntityAbility {
 					.aoeDamage(aoeDmg)
 					.createBlockShards(stand.getAttackDamage(), stand.getPrecision());
 			CustomExplosion.explode(explosion);
+			
+			return true;
 		}
 
 		protected ActionTarget getPunchTarget(StandEntity stand) {
