@@ -9,7 +9,6 @@ import com.github.standobyte.jojo.powersystem.ability.AbilityType;
 import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities;
 import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInstance;
 import com.github.standobyte.jojo.powersystem.standpower.StandPower;
-import com.github.standobyte.jojo.powersystem.standpower.effect.StandEffectInstance;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
 import com.github.standobyte.jojoimpl.stands._entitybase.StandEntityHeavyPunchChargedAbility.StandEntityChargedHeavy;
 
@@ -47,7 +46,7 @@ public class CrazyDLeaveObjectPunchInput extends Ability {
 
 			if (curAction instanceof StandEntityChargedHeavy punch
 					&& punch.getPunchModifiers().isEmpty()) {
-				StandEffectInstance punchEffect = ModStandAbilities.EFFECT_CD_PUNCH_LEAVE_OBJECT.get().create(level);
+				CrazyDLeaveObjectPunchEffect punchEffect = ModStandAbilities.EFFECT_CD_PUNCH_LEAVE_OBJECT.get().create(level);
 				standPower.userStandEffects.addEffect(punchEffect);
 			}
 		}

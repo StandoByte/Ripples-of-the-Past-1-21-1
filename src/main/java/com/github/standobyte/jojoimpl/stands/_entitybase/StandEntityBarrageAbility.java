@@ -161,12 +161,9 @@ public class StandEntityBarrageAbility extends StandEntityAbility {
 						hitSoundPos = null;
 					}
 					
-					switch (target.getType()) {
-						case ENTITY -> hitEntity(target, level, stand);
-						case BLOCK -> hitBlock(target, level, stand);
-						default -> {}
-					}
-					punchedTarget = target;
+					standPunch(target, 
+							() -> hitEntity(target, level, stand), 
+							() -> hitBlock(target, level, stand));
 				}
 				if (standPower != null) {
 					standPower.consumeStamina(4, true);
@@ -202,19 +199,22 @@ public class StandEntityBarrageAbility extends StandEntityAbility {
 			return StandEntityPunchAbility.aimAtPunchTarget(stand);
 		}
 		
-		protected void hitEntity(ActionTarget target, Level level, StandEntity stand) {
+		protected boolean hitEntity(ActionTarget target, Level level, StandEntity stand) {
 			Entity targetEntity = target.getMainEntity();
-			if (targetEntity != null) {
+			if (targetEntity instanceof LivingEntity targetLiving) {
 				DamageSource dmgSource = makePunchDamageSource();
 				((DamageSourceModified) dmgSource).jojo_ripples$modifyKnockback(0, 0.1f);
 				float dmgAmount = StandStatFormulas.getBarrageHitDamage(stand.getAttackDamage()) * hitsThisTick;
 				standEntityAttack(stand, targetEntity, dmgSource, dmgAmount);
 				
 				stand.addFinisherMeter(0.005f * hitsThisTick);
+				return true;
 			}
+			
+			return false;
 		}
 		
-		protected void hitBlock(ActionTarget target, Level level, StandEntity stand) {
+		protected boolean hitBlock(ActionTarget target, Level level, StandEntity stand) {
 			BlockPos blockPos = target.getBlockPos();
 			BlockState blockState = level.getBlockState(blockPos);
 			
@@ -241,6 +241,8 @@ public class StandEntityBarrageAbility extends StandEntityAbility {
 							(blockSounds.getVolume() + 1.0F) / 8.0F, blockSounds.getPitch() * 0.5F);
 				}
 			}
+			
+			return true;
 		}
 		
 	}

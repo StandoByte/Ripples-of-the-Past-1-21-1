@@ -1,0 +1,255 @@
+package com.github.standobyte.jojoimpl.stands.crazydiamond;
+
+import com.github.standobyte.jojo.client.ClientGlobals;
+import com.github.standobyte.jojo.client.entityrender.ModelUtil;
+import com.github.standobyte.jojo.client.sound.ClientsideSoundsHelper;
+import com.github.standobyte.jojo.client.sound.sounds.EntityLingeringSoundInstance;
+import com.github.standobyte.jojo.client.sound.sounds.EntityStoppableSoundInstance;
+import com.github.standobyte.jojo.client.util.functions.ClientUtil;
+import com.github.standobyte.jojo.entityattachment.custom_effect.EntityCustomEffectType;
+import com.github.standobyte.jojo.entityattachment.syncheddata.SyncedDataHolderExtended;
+import com.github.standobyte.jojo.init.ModEntityDataSerializers;
+import com.github.standobyte.jojo.init.ModParticles;
+import com.github.standobyte.jojo.init.ModSoundEvents;
+import com.github.standobyte.jojo.powersystem.entityaction.ActionPhase;
+import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInstance;
+import com.github.standobyte.jojo.powersystem.standpower.StandInstance;
+import com.github.standobyte.jojo.powersystem.standpower.StandPower;
+import com.github.standobyte.jojo.powersystem.standpower.StandUtil;
+import com.github.standobyte.jojo.powersystem.standpower.effect.StandEffectInstance;
+import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
+import com.github.standobyte.jojo.subsystems.target.ActionTarget;
+import com.github.standobyte.jojo.subsystems.target.AimingEntity;
+import com.github.standobyte.jojo.subsystems.target.TargetHitPart;
+import com.github.standobyte.jojo.util.functions.MathUtil;
+import com.github.standobyte.jojo.util.functions.NBTUtil;
+import com.github.standobyte.jojo.util.objects_java.TickDeltaCounter;
+
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.network.syncher.SynchedEntityData.Builder;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+
+public class CrazyDMishealingPunchEffect extends StandEffectInstance implements SyncedDataHolderExtended {
+	public static final EntityDataAccessor<TargetHitPart> HIT_BODY_PART = SynchedEntityData.defineId(
+			CrazyDMishealingPunchEffect.class, ModEntityDataSerializers.HIT_BODY_PART.get());
+	
+	protected int healTimer = -1;
+	protected float healPerTick;
+	protected boolean clPlayedSound = false;
+	protected SoundSource clSoundSource;
+	protected StandInstance clSoundStandSkin;
+
+	public CrazyDMishealingPunchEffect(EntityCustomEffectType<?> effectType) {
+		super(effectType);
+		isFromStandAction = true;
+	}
+
+	@Override
+	public void defineSynchedData(Builder builder) {
+		builder.define(HIT_BODY_PART, TargetHitPart.HEAD);
+	}
+
+	@Override
+	public <T> void onSyncedDataUpdated(T oldValue, T newValue, EntityDataAccessor<T> dataAccessor) {}
+	
+	@Override
+	protected void start() {}
+	
+	@Override
+	public void punchTargetPost(EntityActionInstance action, ActionTarget target, float damageDealt) {
+		if (target.getEntity() instanceof LivingEntity targetLiving) {
+			Entity aimingEntity = action.getAimingEntity(AimingEntity.CAMERA_ENTITY);
+			TargetHitPart targetBodyPart = TargetHitPart.getHitPart(aimingEntity, targetLiving);
+			if (targetBodyPart != null) {
+				synchedData.set(HIT_BODY_PART, targetBodyPart);
+				setTargetEntity(targetLiving);
+				healTimer = 20;
+				healPerTick = damageDealt * 0.5f / healTimer;
+				return;
+			}
+		}
+		
+		remove();
+	}
+
+	@Override
+	protected void tick() {
+		if (!level.isClientSide()) {
+			if (standAction == null || 
+					getTargetLiving() == null && standAction.isOver()) {
+				remove();
+				return;
+			}
+			
+			if (healTimer > 0) {
+				healTimer--;
+				LivingEntity target = getTargetLiving();
+				if (target != null && target.isAlive()) {
+					if (healPerTick > 0) {
+						target.setHealth(target.getHealth() + healPerTick);
+					}
+				}
+				else {
+					remove();
+				}
+			}
+			else if (healTimer == 0) {
+				TargetHitPart hitPart = synchedData.get(HIT_BODY_PART);
+				// TODO give mishealed status effect
+				
+				remove();
+			}
+		}
+		else {
+			LivingEntity targetEntity = getTargetLiving();
+			if (targetEntity != null && targetEntity.isAlive()) {
+				if (!clPlayedSound) {
+					if (ClientGlobals.canHearStands) {
+						if (standAction != null) {
+							clSoundSource = standAction.getPerformer().getSoundSource();
+							clSoundStandSkin = StandPower.getOptional(standAction.getPowerUser())
+									.flatMap(StandPower::getStandInstance)
+									.orElse(null);
+						}
+						
+						if (clSoundSource != null && clSoundStandSkin != null) {
+							ClientsideSoundsHelper.playNonVanillaClassSound(new EntityLingeringSoundInstance(ClientsideSoundsHelper.withStandSkin(
+									ModSoundEvents.CRAZY_DIAMOND_FIX_STARTED.get(), clSoundStandSkin), 
+									clSoundSource, 1, 1, targetEntity, level));
+							
+							ClientsideSoundsHelper.playNonVanillaClassSound(new EntityStoppableSoundInstance(ClientsideSoundsHelper.withStandSkin(
+									ModSoundEvents.CRAZY_DIAMOND_FIX_LOOP.get(), clSoundStandSkin), 
+									clSoundSource, 1, 1, targetEntity, level.random.nextLong(), 
+									() -> this.isStopped()));
+						}
+						
+						clPlayedSound = true;
+					}
+				}
+			}
+		}
+	}
+
+	@Override
+	protected void stop() {
+		if (level.isClientSide() && clPlayedSound && clSoundSource != null && clSoundStandSkin != null) {
+			LivingEntity targetEntity = getTargetLiving();
+			if (targetEntity != null && targetEntity.isAlive()) {
+				ClientsideSoundsHelper.playNonVanillaClassSound(new EntityLingeringSoundInstance(ClientsideSoundsHelper.withStandSkin(
+						ModSoundEvents.CRAZY_DIAMOND_FIX_ENDED.get(), clSoundStandSkin), 
+						clSoundSource, 1, 1, targetEntity, level));
+			}
+		}
+	}
+
+
+	protected TickDeltaCounter clientParticlesTarget = new TickDeltaCounter();
+	protected TickDeltaCounter clientParticlesArm = new TickDeltaCounter();
+	@Override
+	public void onFrame(float tickDelta) {
+		if (ClientGlobals.canSeeStands) {
+			// particles on the target
+			TargetHitPart targetHitPart = synchedData.get(HIT_BODY_PART);
+			if (targetHitPart != null) {
+				LivingEntity targetEntity = getTargetLiving();
+				if (targetEntity != null) {
+					double y0;
+					double y1;
+					double entityWidth = targetEntity.getBbWidth();
+					double entityHeight = targetEntity.getBbHeight();
+					switch (targetHitPart) {
+						case HEAD -> {
+							y0 = entityHeight * 0.75;
+							y1 = entityHeight;
+						}
+						case LEGS -> {
+							y0 = 0;
+							y1 = entityHeight * 0.375;
+						}
+						case TORSO_ARMS -> {
+							y0 = entityHeight * 0.375;
+							y1 = entityHeight * 0.75;
+						}
+						default -> throw new AssertionError();
+					}
+					
+					double height = y1 - y0;
+					int particleCount = clientParticlesTarget.add(tickDelta, 
+							(float) (entityWidth * entityWidth * height) * 4);
+					RandomSource random = targetEntity.getRandom();
+					Vec3 position = targetEntity.getPosition(ClientUtil.partialTick(targetEntity));
+					for (int i = 0; i < particleCount; i++) {
+						level.addParticle(ModParticles.CD_RESTORATION.get(), 
+								position.x + entityWidth * (2 * random.nextDouble() - 1), 
+								position.y + y0 + random.nextDouble() * height, 
+								position.z + entityWidth * (2 * random.nextDouble() - 1), 
+								0, 0, 0);
+					}
+				}
+			}
+
+			// particles on Crazy Diamond's fist
+			if (standAction != null && standAction.getPhase() != ActionPhase.RECOVERY) {
+				StandEntity standEntity = StandUtil.getSummonedStand(getUserPower());
+				if (standEntity != null) {
+					double scaleX = 0.25;
+					double scaleY = 0.375;
+					double scaleZ = 0.25;
+					// scaleX += 0.05; scaleY += 0.05; scaleZ += 0.05;
+					Vec3 initialOffset = new Vec3(0, -0.1875, 0);
+					int particleCount = clientParticlesArm.add(tickDelta, 2f);
+					for (int i = 0; i < particleCount; i++) {
+						Vec3 offset = initialOffset;
+						RandomSource random = standEntity.getRandom();
+						offset = offset.add(
+								(random.nextDouble() - 0.5) * scaleX,
+								(random.nextDouble() - 0.5) * scaleY,
+								(random.nextDouble() - 0.5) * scaleZ);
+						
+						HumanoidArm punchingArm = HumanoidArm.LEFT;
+						Vec3 handPos = ModelUtil.getModelPartPos(standEntity, 
+								punchingArm == HumanoidArm.RIGHT ? "right_arm_bend" : "left_arm_bend", 
+								offset);
+						if (handPos == null) break;
+						
+						handPos = handPos.yRot(-standEntity.yBodyRot * MathUtil.DEG_TO_RAD);
+						handPos = standEntity.position().add(handPos);
+						
+						level.addParticle(ModParticles.CD_RESTORATION.get(), 
+								handPos.x, 
+								handPos.y, 
+								handPos.z, 
+								0, 0, 0);
+					}
+				}
+			}
+		}
+	}
+
+
+	@Override
+	protected void writeAdditionalSaveData(CompoundTag nbt) {
+		super.writeAdditionalSaveData(nbt);
+		TargetHitPart hitPart = synchedData.get(HIT_BODY_PART);
+		if (hitPart != null) NBTUtil.putEnum(nbt, "HitPart", hitPart);
+		nbt.putInt("HealTimer", healTimer);
+		nbt.putFloat("HealPerTick", healPerTick);
+	}
+
+	@Override
+	protected void readAdditionalSaveData(CompoundTag nbt) {
+		super.readAdditionalSaveData(nbt);
+		TargetHitPart hitPart = NBTUtil.getEnum(nbt, "HitPart", TargetHitPart.class);
+		if (hitPart != null) synchedData.set(HIT_BODY_PART, hitPart);
+		healTimer = nbt.getInt("HealTimer");
+		healPerTick = nbt.getFloat("HealPerTick");
+	}
+
+}

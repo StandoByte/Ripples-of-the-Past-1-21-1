@@ -6,6 +6,7 @@ import javax.annotation.Nullable;
 
 import com.github.standobyte.jojo.client.standskin.sound.SoundInstanceWithStandSkin;
 import com.github.standobyte.jojo.core.JojoMod;
+import com.github.standobyte.jojo.powersystem.standpower.StandInstance;
 import com.github.standobyte.jojo.powersystem.standpower.StandPower;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
 import com.github.standobyte.jojo.powersystem.standpower.type.StandType;
@@ -82,6 +83,10 @@ public class ClientsideSoundsHelper {
 		else {
 			return soundEvent;
 		}
+	}
+	
+	public static SoundEvent withStandSkin(SoundEvent soundEvent, StandInstance standInstance) {
+		return withStandSkin(soundEvent, standInstance.getStandId(), standInstance.getSelectedSkin());
 	}
 
 	// Internal Stand skin handler section

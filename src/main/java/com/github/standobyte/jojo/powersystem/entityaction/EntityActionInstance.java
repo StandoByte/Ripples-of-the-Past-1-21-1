@@ -3,6 +3,7 @@ package com.github.standobyte.jojo.powersystem.entityaction;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -65,8 +66,6 @@ public class EntityActionInstance implements HeldInput {
 	@Nullable public ActionTarget standRotationTarget;
 	public AimingEntity aimAs = AimingEntity.CAMERA_ENTITY;
 	
-	/** Stores the target of the punch action, to be able to communicate with other internal systems, like Stand effects */
-	@Nullable public ActionTarget punchedTarget;
 	@Nullable protected List<StandEffectInstance> punchModifiers;
 	
 	public float userWalkSpeed = 1;
@@ -207,6 +206,42 @@ public class EntityActionInstance implements HeldInput {
 		}
 	}
 	
+	protected boolean standPunch(ActionTarget target, BooleanSupplier hitEntity, BooleanSupplier hitBlock) {
+		if (punchModifiers != null) {
+			for (var modifier : punchModifiers) {
+				if (modifier.punchTargetPre(this, target)) {
+					return true;
+				}
+			}
+		}
+		
+		float damageDealt = 0;
+		boolean res = switch (target.getType()) {
+			case ENTITY -> {
+				LivingEntity targetLiving = target.getEntity() instanceof LivingEntity __ ? __ : null;
+				float hpPrev = targetLiving != null ? targetLiving.getHealth() : 0;
+				boolean _res = hitEntity.getAsBoolean();
+				if (targetLiving != null) {
+					damageDealt = hpPrev - targetLiving.getHealth();
+				}
+				yield _res;
+			}
+			case BLOCK -> {
+				boolean _res = hitBlock.getAsBoolean();
+				yield _res;
+			}
+			default -> false;
+		};
+		
+		if (res && punchModifiers != null) {
+			for (var modifier : punchModifiers) {
+				modifier.punchTargetPost(this, target, damageDealt);
+			}
+		}
+		
+		return res;
+	}
+	
 	public static boolean standEntityAttack(StandEntity stand, Entity target, DamageSource dmgSource, float dmgAmount) {
 		ServerLevel level = (ServerLevel) target.level();
 		boolean hurt = target.hurt(dmgSource, dmgAmount);
@@ -244,6 +279,19 @@ public class EntityActionInstance implements HeldInput {
 				standRotationTarget = aimTarget;
 			}
 		}
+	}
+	
+	public Entity getAimingEntity(AimingEntity aimAs) {
+		return switch (aimAs) {
+			case PLAYER -> getPowerUser();
+			case STAND -> performer;
+			case CAMERA_ENTITY -> {
+				if (performer instanceof StandEntity standEntity && standEntity.isManuallyControlled()) {
+					yield performer;
+				}
+				yield getPowerUser();
+			}
+		};
 	}
 	
 	public final float calcFullTicks(ActionPhase targetPhase, float targetPhaseTick) {

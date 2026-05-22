@@ -7,9 +7,9 @@ import com.github.standobyte.jojo.powersystem.ability.Ability;
 import com.github.standobyte.jojo.powersystem.ability.AbilityId;
 import com.github.standobyte.jojo.powersystem.ability.AbilityType;
 import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities;
+import com.github.standobyte.jojo.powersystem.ability.condition.ConditionCheck;
 import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInstance;
 import com.github.standobyte.jojo.powersystem.standpower.StandPower;
-import com.github.standobyte.jojo.powersystem.standpower.effect.StandEffectInstance;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
 import com.github.standobyte.jojoimpl.stands._entitybase.StandEntityHeavyPunchAbility.StandEntityHeavyPunch;
 
@@ -17,11 +17,16 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 
-public class CrazyDMisshapingPunchInput extends Ability {
+public class CrazyDMishealingPunchInput extends Ability {
 
-	public CrazyDMisshapingPunchInput(AbilityType<?> abilityType, AbilityId abilityId) {
+	public CrazyDMishealingPunchInput(AbilityType<?> abilityType, AbilityId abilityId) {
 		super(abilityType, abilityId);
 		isSubAbility = true;
+	}
+	
+	@Override
+	public ConditionCheck checkSpecificConditions(Power<?> context) {
+		return ConditionCheck.GREEN_HIGHLIGHT;
 	}
 	
 	@Override
@@ -49,7 +54,7 @@ public class CrazyDMisshapingPunchInput extends Ability {
 			if (curAction instanceof StandEntityHeavyPunch punch
 					&& punch.finisherValue >= 1
 					&& punch.getPunchModifiers().isEmpty()) {
-				StandEffectInstance punchEffect = ModStandAbilities.EFFECT_CD_PUNCH_MISSHAPING.get().create(level);
+				CrazyDMishealingPunchEffect punchEffect = ModStandAbilities.EFFECT_CD_PUNCH_MISHEALING.get().create(level);
 				standPower.userStandEffects.addEffect(punchEffect);
 			}
 		}
