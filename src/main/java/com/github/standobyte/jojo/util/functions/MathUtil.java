@@ -3,6 +3,7 @@ package com.github.standobyte.jojo.util.functions;
 import java.util.Random;
 
 import net.minecraft.commands.arguments.EntityAnchorArgument;
+import net.minecraft.core.Vec3i;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
@@ -89,6 +90,10 @@ public final class MathUtil {
 		float f4 = Mth.cos(xRotRad);
 		float f5 = Mth.sin(xRotRad);
 		return new Vec3((double)(f3 * f4), (double)(-f5), (double)(f2 * f4));
+	}
+	
+	public static Vec3i closestIntVec(Vec3 vec) {
+		return new Vec3i((int) Math.round(vec.x), (int) Math.round(vec.y), (int) Math.round(vec.z));
 	}
 
 

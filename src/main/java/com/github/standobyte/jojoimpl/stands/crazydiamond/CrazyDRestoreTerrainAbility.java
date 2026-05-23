@@ -159,12 +159,14 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 				
 				Player playerUser = user instanceof Player ? (Player) user : null;
 				boolean creative = playerUser != null ? playerUser.getAbilities().instabuild : false;
+				
 				Entity cameraEntity = restorationCenterEntity(user, userPower);
 				boolean resolveEffect = ResolveModeEffect.getResolveEffectLvl(user) >= 0;
 				int manhattanRange = restorationDistManhattan(resolveEffect);
-				Vec3i eyePos = eyePos(cameraEntity);
+				Vec3 eyePos = cameraEntity.getEyePosition(1.0F);
+				Vec3i eyePosI = MathUtil.closestIntVec(eyePos);
 				Vec3 lookVec = cameraEntity.getLookAngle();
-				Vec3 eyePosD = cameraEntity.getEyePosition(1.0F);
+				
 				// TODO terrain restoration stamina cost
 				float staminaPerBlock = 0; // getStaminaCostPerBlock(userPower);
 				
@@ -178,9 +180,10 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 				}
 				boolean onlyAimedAt = user.isShiftKeyDown();
 				
-				Collection<BlockToFix<?>> blocks = terrainRestoreAbility.getFixableBlocksInRange(serverLevel, user, eyePos, manhattanRange, 
+				Collection<BlockToFix<?>> blocks = terrainRestoreAbility.getFixableBlocksInRange(serverLevel, 
+						eyePosI, manhattanRange, lookVec, eyePos, 
 						blockPos -> blockPosSelectedForRestoration(blockPos, cameraEntity, 
-								lookVec, eyePosD, eyePos, manhattanRange, 
+								lookVec, eyePos, eyePosI, manhattanRange, 
 								resolveEffect, onlyAimedAt));
 				
 				AABB area = cameraEntity.getBoundingBox().inflate(manhattanRange * 2);
@@ -192,7 +195,7 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 								useOtherPlayersInventories ? SourceType.PLAYER_INVENTORY.fromAllNearby().sort() : null);
 				
 				RestoreResult result = restoreBlocks(serverLevel, standEntity, blocks.stream(), 
-						blocksToRestore, eyePos, 
+						blocksToRestore, eyePosI, 
 						creative, resolveEffect && !onlyAimedAt, true, 
 						playerUser, itemsSource);
 				
@@ -262,8 +265,11 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 	}
 
 	/** Includes both fully broken blocks and blocks that have destruction progress from Stand punches */
-	public Collection<BlockToFix<?>> getFixableBlocksInRange(ServerLevel level, LivingEntity user, Vec3i center, int blockRange, Predicate<BlockPos> filter) {
-		Collection<BlockToFix<PrevBlockInfo>> blocksDestroyed = getBrokenBlocksInRange(level, user, center, blockRange, 
+	public Collection<BlockToFix<?>> getFixableBlocksInRange(ServerLevel level, 
+			Vec3i center, int blockRange, Vec3 lookVec, Vec3 eyePosD, 
+			Predicate<BlockPos> filter) {
+		Collection<BlockToFix<PrevBlockInfo>> blocksDestroyed = getBrokenBlocksInRange(level, 
+				center, blockRange, lookVec, eyePosD, 
 				(BlockPos targetPos, PrevBlockInfo block) -> filter.test(targetPos));
 		Collection<BlockToFix<?>> list = new ArrayList<>(blocksDestroyed);
 		ServerBlockDestroyTracker trackers = ComponentUtil.getExistingDataOrNull(level, ModDataAttachmentTypes.BLOCK_DESTROY);
@@ -433,8 +439,9 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 		public final Set<BlockPos> blocksToForget = new HashSet<>();
 	}
 
-	public Collection<BlockToFix<PrevBlockInfo>> getBrokenBlocksInRange(Level level, LivingEntity user, 
-			Vec3i center, int blockRange, BiPredicate<BlockPos, PrevBlockInfo> filter) {
+	public Collection<BlockToFix<PrevBlockInfo>> getBrokenBlocksInRange(Level level, 
+			Vec3i center, int blockRange, Vec3 lookVec, Vec3 eyePosD, 
+			BiPredicate<BlockPos, PrevBlockInfo> filter) {
 		int chunkXMin = center.getX() - blockRange >> 4;
 		int chunkXMax = center.getX() + blockRange >> 4;
 		int chunkZMin = center.getZ() - blockRange >> 4;
@@ -456,9 +463,16 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 			}
 		}
 		
+		return blocksToTargetPositions(allBlocks, 
+				center, level, lookVec, eyePosD, 
+				filter);
+	}
+	
+	protected Collection<BlockToFix<PrevBlockInfo>> blocksToTargetPositions(Iterable<PrevBlockInfo> allBlocks, 
+			Vec3i centerPos, Level level, Vec3 lookVec, Vec3 eyePosD, 
+			BiPredicate<BlockPos, PrevBlockInfo> filter) {
 		List<BlockToFix<PrevBlockInfo>> blocksToRestore = new ArrayList<>();
 		for (PrevBlockInfo block : allBlocks) {
-			// remap the block position here
 			BlockPos targetPos = block.pos;
 			if (filter.test(targetPos, block)) {
 				BlockToFix<PrevBlockInfo> blockToRestore = new BlockToFix<>(block);
@@ -518,7 +532,7 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 				}
 			}
 		}
-		if (blockCanBePlaced(level, blockPos, blockState) && blockState.canSurvive(level, blockPos)
+		if (blockCanBePlaced(level, blockPos, blockState)
 				&& (consumeNeededItems(restorationCost, itemsSource, null) || isCreative)) {
 			if (!isCreative && consumeXpFrom != null && xpCost > 0) {
 				consumeXpFrom.giveExperiencePoints(-xpCost);
@@ -534,7 +548,7 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 
 	public static boolean blockCanBePlaced(Level level, BlockPos targetPos, BlockState placedBlockState) {
 		BlockState curBlockState = level.getBlockState(targetPos);
-		return FallingBlock.isFree(curBlockState);
+		return placedBlockState.canSurvive(level, targetPos) && FallingBlock.isFree(curBlockState);
 	}
 
 	// methods to be called from outside
@@ -759,11 +773,6 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 			return standEntity;
 		}
 		return user;
-	}
-
-	public static Vec3i eyePos(Entity entity) {
-		Vec3 pos = entity.getEyePosition(1.0F);
-		return new Vec3i((int) Math.round(pos.x), (int) Math.round(pos.y), (int) Math.round(pos.z));
 	}
 
 	public static boolean blockPosSelectedForRestoration(BlockPos blockPos, Entity cameraEntity, 
