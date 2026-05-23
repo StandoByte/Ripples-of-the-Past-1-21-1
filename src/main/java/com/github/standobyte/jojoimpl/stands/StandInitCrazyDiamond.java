@@ -124,7 +124,7 @@ public class StandInitCrazyDiamond {
 				.addSkill(StandUnlockableSkill.startingAbility("heavy_punch"))
 				.addSkill(StandUnlockableSkill.unlockableAbility("hit_armor_fix", 200).setNotYetImplemented().prerequisiteSkill("repair_item", "heavy_punch"))
 				.addSkill(StandUnlockableSkill.startingAbility("finisher").prerequisiteSkill("heavy_punch"))
-				.addSkill(StandUnlockableSkill.unlockableAbility("mishealing_punch", 200).prerequisiteSkill("heal", "finisher"))
+				.addSkill(StandUnlockableSkill.unlockableAbility("mishealing_punch", 200).setIncomplete().prerequisiteSkill("heal", "finisher"))
 				.addSkill(StandUnlockableSkill.unlockableAbility("fuse_with_rock", 200).setNotYetImplemented().prerequisiteSkill("heal", "restore_terrain", "finisher"))
 				.addSkill(StandUnlockableSkill.startingAbility("heavy_charged").prerequisiteSkill("heavy_punch"))
 				.addSkill(StandUnlockableSkill.unlockableAbility("leave_object", 200).setNotYetImplemented().prerequisiteSkill("heal", "heavy_charged"))
@@ -140,7 +140,7 @@ public class StandInitCrazyDiamond {
 
 				.addSkill(StandUnlockableSkill.unlockableAbility("restore_terrain", 150))
 				.addSkill(StandUnlockableSkill.unlockableAbility("block_anchor", 0).prerequisiteSkill("restore_terrain"))
-				.addSkill(StandUnlockableSkill.unlockableAbility("create_wall", 50).setNotYetImplemented().prerequisiteSkill("restore_terrain"))
+				.addSkill(StandUnlockableSkill.unlockableAbility("create_wall", 50).prerequisiteSkill("restore_terrain"))
 
 				.addSkill(StandUnlockableSkill.unlockableAbility("block_bullet", 150))
 				.addSkill(StandUnlockableSkill.unlockableAbility("blood_cutter", 150))
