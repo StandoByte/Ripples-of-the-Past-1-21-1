@@ -14,17 +14,20 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 
 @EventBusSubscriber(modid = JojoMod.MOD_ID)
 public interface DamageSourceModified {
 	void jojo_ripples$modifyKnockback(float add, float multiply);
 	void jojo_ripples$verticalKnockback(float strength, float angleRatio);
+	void jojo_ripples$setNonLethal();
 	
 	float jojo_ripples$knockbackMultiplier();
 	float jojo_ripples$addKnockback();
 	float jojo_ripples$verticalKnockbackStrength();
 	float jojo_ripples$verticalKnockbackAngleRatio();
+	boolean jojo_ripples$isNonLethal();
 	
 	
 	@SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -59,6 +62,19 @@ public interface DamageSourceModified {
 						target.hurtMarked = true;
 					}
 				}
+			}
+		}
+	}
+	
+	@SubscribeEvent(priority = EventPriority.HIGHEST)
+	public static void _onDeathEvent(LivingDeathEvent event) {
+		LivingEntity entity = event.getEntity();
+		if (!entity.damageContainers.isEmpty()) {
+			DamageContainer curDamage = entity.damageContainers.peek();
+			DamageSource dmgSource = curDamage.getSource();
+			if (((DamageSourceModified) dmgSource).jojo_ripples$isNonLethal()) {
+				event.setCanceled(true);
+				entity.setHealth(0.0001f);
 			}
 		}
 	}
