@@ -223,7 +223,7 @@ public class CrazyDBlockBulletAbility extends StandEntityAbility {
 				if (blockAndItem == null) return;
 				
 				CrazyDBlockBulletEntity bullet = new CrazyDBlockBulletEntity(performer, level);
-				bullet.setShootingPosOf(user);
+				bullet.setShootingPosOf(holdingItem);
 				bullet.setBlock(blockAndItem.block());
 				
 				if (standPower != null && !isHomingDisabled) {
