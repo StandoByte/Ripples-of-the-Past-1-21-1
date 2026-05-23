@@ -17,6 +17,7 @@ import com.github.standobyte.jojo.mechanics.resolve.ResolveModeEffect;
 import com.github.standobyte.jojo.powersystem.PowerClass;
 import com.github.standobyte.jojo.powersystem.ability.Ability;
 import com.github.standobyte.jojo.powersystem.standpower.StandPower;
+import com.github.standobyte.jojo.util.functions.MathUtil;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDRestoreTerrainAbility;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDRestoreTerrainAbility.BlockToFix;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.brokenblocks.PrevBlockInfo;
@@ -38,6 +39,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -82,16 +84,20 @@ public class TranslucentBlockRenderHelper {
 				Minecraft mc = Minecraft.getInstance();
 				PoseStack poseStack = event.getPoseStack();
 				StandPower stand = ClientPowerCache.getPower(PowerClass.STAND);
-				Entity entity = CrazyDRestoreTerrainAbility.restorationCenterEntity(mc.player, stand);
-				Vec3i pos = CrazyDRestoreTerrainAbility.eyePos(entity);
-				Vec3 lookVec = entity.getLookAngle();
-				Vec3 eyePosD = entity.getEyePosition(1.0F);
+				LivingEntity user = mc.player;
+				
+				Entity cameraEntity = CrazyDRestoreTerrainAbility.restorationCenterEntity(user, stand);
 				boolean resolveEffect = ResolveModeEffect.getResolveEffectLvl(mc.player) >= 0;
 				int manhattanRange = CrazyDRestoreTerrainAbility.restorationDistManhattan(resolveEffect);
-				Collection<BlockToFix<PrevBlockInfo>> allFixableBlocks = ability.getBrokenBlocksInRange(mc.level, mc.player, pos, 32, 
+				Vec3 eyePos = cameraEntity.getEyePosition(1.0F);
+				Vec3i eyePosI = MathUtil.closestIntVec(eyePos);
+				Vec3 lookVec = cameraEntity.getLookAngle();
+				
+				Collection<BlockToFix<PrevBlockInfo>> allFixableBlocks = ability.getBrokenBlocksInRange(mc.level, 
+						eyePosI, 32, lookVec, eyePos, 
 						(BlockPos targetPos, PrevBlockInfo block) -> CrazyDRestoreTerrainAbility.blockCanBePlaced(mc.level, targetPos, block.state));
-				Predicate<BlockPos> inAbilityRange = blockPos -> CrazyDRestoreTerrainAbility.blockPosSelectedForRestoration(blockPos, entity, 
-						lookVec, eyePosD, pos, manhattanRange, 
+				Predicate<BlockPos> inAbilityRange = blockPos -> CrazyDRestoreTerrainAbility.blockPosSelectedForRestoration(blockPos, cameraEntity, 
+						lookVec, eyePos, eyePosI, manhattanRange, 
 						resolveEffect, mc.player.isShiftKeyDown());
 				TranslucentBlockRenderHelper.renderCDRestorationTranslucentBlocks(poseStack, mc, 
 						allFixableBlocks, inAbilityRange);

@@ -160,9 +160,11 @@ public class StandEntityBarrageAbility extends StandEntityAbility {
 								1.8F - (float) stand.getAttackDamage() * 0.05F + stand.getRandom().nextFloat() * 0.2F);
 						hitSoundPos = null;
 					}
-					
-					standPunch(target, 
-							() -> hitEntity(target, level, stand), 
+
+					DamageSource dmgSource = makePunchDamageSource();
+					((DamageSourceModified) dmgSource).jojo_ripples$modifyKnockback(0, 0.1f);
+					standPunch(target, dmgSource, 
+							() -> hitEntity(target, dmgSource, level, stand), 
 							() -> hitBlock(target, level, stand));
 				}
 				if (standPower != null) {
@@ -199,11 +201,9 @@ public class StandEntityBarrageAbility extends StandEntityAbility {
 			return StandEntityPunchAbility.aimAtPunchTarget(stand);
 		}
 		
-		protected boolean hitEntity(ActionTarget target, Level level, StandEntity stand) {
+		protected boolean hitEntity(ActionTarget target, DamageSource dmgSource, Level level, StandEntity stand) {
 			Entity targetEntity = target.getMainEntity();
 			if (targetEntity instanceof LivingEntity targetLiving) {
-				DamageSource dmgSource = makePunchDamageSource();
-				((DamageSourceModified) dmgSource).jojo_ripples$modifyKnockback(0, 0.1f);
 				float dmgAmount = StandStatFormulas.getBarrageHitDamage(stand.getAttackDamage()) * hitsThisTick;
 				standEntityAttack(stand, targetEntity, dmgSource, dmgAmount);
 				

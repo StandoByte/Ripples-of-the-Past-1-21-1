@@ -19,6 +19,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
@@ -49,7 +50,7 @@ public abstract class StandEffectInstance extends EntityCustomEffect {
 	protected abstract void tick();
 	protected abstract void stop();
 	
-	public boolean punchTargetPre(EntityActionInstance action, ActionTarget target) {
+	public boolean punchTargetPre(EntityActionInstance action, ActionTarget target, DamageSource damageSource) {
 		return false;
 	}
 	

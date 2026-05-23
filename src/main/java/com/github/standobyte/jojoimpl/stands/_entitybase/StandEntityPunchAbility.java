@@ -141,9 +141,10 @@ public class StandEntityPunchAbility extends StandEntityAbility {
 								ModSoundEvents.STAND_PUNCH_LIGHT, true, standPower, 
 								stand.getSoundSource(), 1, 1);
 					}
-					
-					standPunch(target, 
-							() -> hitEntity(target, level, stand), 
+
+	                DamageSource dmgSource = makePunchDamageSource();
+					standPunch(target, dmgSource, 
+							() -> hitEntity(target, dmgSource, level, stand), 
 							() -> hitBlock(target, level, stand));
 
 					stand.addFinisherMeter(0.2f);
@@ -166,10 +167,9 @@ public class StandEntityPunchAbility extends StandEntityAbility {
 			}
 		}
 		
-		protected boolean hitEntity(ActionTarget target, Level level, StandEntity stand) {
+		protected boolean hitEntity(ActionTarget target, DamageSource dmgSource, Level level, StandEntity stand) {
 			Entity targetEntity = target.getMainEntity();
 			if (targetEntity instanceof LivingEntity targetLiving) {
-                DamageSource dmgSource = makePunchDamageSource();
 				float dmgAmount = StandStatFormulas.getLightAttackDamage(stand.getAttackDamage());
 				if (standEntityAttack(stand, targetLiving, dmgSource, dmgAmount)) {
 					stand.addFinisherMeter(0.2f);

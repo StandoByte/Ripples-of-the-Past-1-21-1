@@ -206,10 +206,10 @@ public class EntityActionInstance implements HeldInput {
 		}
 	}
 	
-	protected boolean standPunch(ActionTarget target, BooleanSupplier hitEntity, BooleanSupplier hitBlock) {
+	protected boolean standPunch(ActionTarget target, DamageSource dmgSource, BooleanSupplier hitEntity, BooleanSupplier hitBlock) {
 		if (punchModifiers != null) {
 			for (var modifier : punchModifiers) {
-				if (modifier.punchTargetPre(this, target)) {
+				if (modifier.punchTargetPre(this, target, dmgSource)) {
 					return true;
 				}
 			}

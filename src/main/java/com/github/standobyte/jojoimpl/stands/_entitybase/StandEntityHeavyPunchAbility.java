@@ -191,7 +191,7 @@ public class StandEntityHeavyPunchAbility extends StandEntityAbility {
 					float dmgAmount = StandStatFormulas.getHeavyAttackDamage(stand.getAttackDamage());
 					float explRadius = Math.min((float) stand.getAttackDamage() * 0.125f, 10);
 
-					standPunch(target, 
+					standPunch(target, dmgSource, 
 							() -> hitEntity(target, level, stand, dmgSource, dmgAmount, explRadius), 
 							() -> hitBlock(target, level, stand, dmgSource, dmgAmount, explRadius));
 
