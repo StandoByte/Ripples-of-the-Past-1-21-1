@@ -25,6 +25,7 @@ import com.github.standobyte.jojo.client.entityanim.pose.AnimFramePose;
 import com.github.standobyte.jojo.client.entityanim.pose.AnimFramePose.ModelPartFrame;
 import com.github.standobyte.jojo.client.entityrender.HiddenModelPartsUtil;
 import com.github.standobyte.jojo.client.entityrender.ModelWithExtraFeatures;
+import com.github.standobyte.jojo.client.standskin.StandSkin;
 import com.github.standobyte.jojo.powersystem.entityaction.ActionAnimIdentifier;
 import com.github.standobyte.jojo.powersystem.entityaction.ActionPhase;
 import com.github.standobyte.jojo.powersystem.entityaction.LivingComponentAction;
@@ -34,6 +35,7 @@ import com.github.standobyte.v1_21_4_stuff.OldPlayerModelJank;
 import com.github.standobyte.v1_21_4_stuff.missingmethods.Model_1_21_2plus;
 import com.google.common.collect.Maps;
 
+import it.unimi.dsi.fastutil.floats.Float2ObjectArrayMap;
 import it.unimi.dsi.fastutil.floats.Float2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Object2FloatArrayMap;
 import it.unimi.dsi.fastutil.objects.Object2FloatMap;
@@ -47,6 +49,8 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 
 public class RotpAnimDefinition {
+	public static record SavedPose(AnimFramePose pose, boolean addToStandInfoScreen) {}
+	
 	public final float lengthInSeconds;
 	public final OptionalFloat loopBackTo;
 	protected final Map<String, List<IAnimationChannel>> boneAnimations;
@@ -73,31 +77,53 @@ public class RotpAnimDefinition {
 		this.poses = poses;
 	}
 	
-	public RotpAnimDefinition copyWithAnim(Map<String, List<IAnimationChannel>> boneAnimations) {
-		RotpAnimDefinition copy = new RotpAnimDefinition(lengthInSeconds, loopBackTo, 
-				boneAnimations, 
-				instructionTimelines, 
-				null);
-		return copy;
+	protected AnimPostInit __postInitData;
+	public void postInit(AnimPostInit postInit) {
+		if (postInit.poseTimestamps != null) {
+			this.poses = new HashMap<>(postInit.poseTimestamps.size());
+			for (var timestampEntry : postInit.poseTimestamps.object2FloatEntrySet()) {
+				var poseKey = timestampEntry.getKey();
+				String poseName = poseKey.name;
+				boolean addToStandInfoScreen = poseKey.isCoolPose;
+				float timestamp = timestampEntry.getFloatValue();
+				AnimFramePose frame = new AnimFramePose();
+				this.calcAnimPose(frame, timestamp, 1, null, null);
+				this.poses.put(poseName, new SavedPose(frame, addToStandInfoScreen));
+			}
+		}
+		this.__postInitData = postInit;
 	}
 	
-	public void postInit(@Nullable Object2FloatMap<_PoseNameInit> poseTimestamps) {
-		if (poseTimestamps != null) {
-			poses = new HashMap<>(poseTimestamps.size());
-			for (var timestampEntry : poseTimestamps.object2FloatEntrySet()) {
-				_PoseNameInit key = timestampEntry.getKey();
-				String poseName = key.name;
-				boolean addToStandInfoScreen = key.isCoolPose;
-				float timestamp = timestampEntry.getFloatValue();
-				AnimFramePose frame = calcAnimPose(timestamp, 1, null, null);
-				frame = frame.deepCopy();
-				poses.put(poseName, new SavedPose(frame, addToStandInfoScreen));
+	public void onStandSkinFinalized(StandSkin skin, AnimFramePose idlePose) {
+		if (__postInitData != null) {
+			if (__postInitData.insertPoseAt != null) {
+				for (var timestampEntry : __postInitData.insertPoseAt.float2ObjectEntrySet()) {
+					InsertPose poseToInsert = timestampEntry.getValue();
+					float time = timestampEntry.getFloatKey();
+					switch (poseToInsert) {
+						case IDLE -> {
+							if (idlePose != null) {
+								InsertPose.insertPose(boneAnimations, idlePose, time);
+							}
+						}
+						case PREV_ACTION -> {
+							// TODO insert keyframes for previous action pose (which may not exist, handle that too)
+						}
+					}
+				}
 			}
+			
+			__postInitData = null;
 		}
 	}
 	
-	protected static record _PoseNameInit(String name, boolean isCoolPose) {}
-	public static record SavedPose(AnimFramePose pose, boolean addToStandInfoScreen) {}
+	public RotpAnimDefinition copyWithAnim(Map<String, List<IAnimationChannel>> boneAnimations) {
+		RotpAnimDefinition copy = new RotpAnimDefinition(lengthInSeconds, loopBackTo, 
+				boneAnimations, 
+				instructionTimelines,
+				poses);
+		return copy;
+	}
 
 
 	public AnimFramePose calcAnimPose(float seconds, float animSpeed,
@@ -302,6 +328,18 @@ public class RotpAnimDefinition {
 		}
 	}
 	
+	public static void toBlockbenchVec(AnimationChannel.Target target, Vector3f vec) {
+		if (target == AnimationChannel.Targets.ROTATION) {
+			vec.mul(MathUtil.RAD_TO_DEG);
+		}
+		else if (target == AnimationChannel.Targets.POSITION) {
+			vec.mul(1, -1, 1);
+		}
+		else if (target == AnimationChannel.Targets.SCALE) {
+			vec.add(1, 1, 1);
+		}
+	}
+	
 	public Vector3f lerpKeyframes(Keyframe[] keyframes, float seconds, float animSpeed) {
 		int i = Math.max(0, Mth.binarySearch(0, keyframes.length, index -> seconds <= keyframes[index].timestamp()) - 1);
 		int j = Math.min(keyframes.length - 1, i + 1);
@@ -326,12 +364,21 @@ public class RotpAnimDefinition {
 	}
 	
 	
+	public static class AnimPostInit {
+		protected static record PoseNameInit(String name, boolean isCoolPose) {}
+		protected Object2FloatMap<PoseNameInit> poseTimestamps;
+
+		protected Float2ObjectMap<InsertPose> insertPoseAt;
+	}
+	
+	public static final int EXPECTED_CHANNELS_COUNT = 3;
+	
 	public static class Builder {
 		protected float length;
 		protected final Map<String, List<IAnimationChannel>> animationByBone = Maps.newHashMap();
 		protected OptionalFloat loopBackTo = OptionalFloat.empty();
 		protected final AnimInstructionTimelines instructions = new AnimInstructionTimelines();
-		protected Object2FloatMap<_PoseNameInit> poses;
+		protected final AnimPostInit postInit = new AnimPostInit();
 		
 		@Nullable public HumanoidArm mirrorDefaultSide = null;
 		public float mirrorStart = 0;
@@ -352,7 +399,7 @@ public class RotpAnimDefinition {
 		}
 
 		public RotpAnimDefinition.Builder addAnimation(String bone, IAnimationChannel animationChannel) {
-			this.animationByBone.computeIfAbsent(bone, p_329694_ -> new ArrayList<>()).add(animationChannel);
+			this.animationByBone.computeIfAbsent(bone, p_329694_ -> new ArrayList<>(EXPECTED_CHANNELS_COUNT)).add(animationChannel);
 			return this;
 		}
 		
@@ -374,18 +421,29 @@ public class RotpAnimDefinition {
 		}
 		
 		public RotpAnimDefinition.Builder addPoseTimestamp(String name, float time, boolean coolPose) {
-			if (poses == null) {
-				poses = new Object2FloatArrayMap<>();
+			if (postInit.poseTimestamps == null) {
+				postInit.poseTimestamps = new Object2FloatArrayMap<>();
 			}
-			poses.put(new _PoseNameInit(name, coolPose), time);
+			postInit.poseTimestamps.put(new AnimPostInit.PoseNameInit(name, coolPose), time);
+			return this;
+		}
+		
+		public RotpAnimDefinition.Builder addPoseInsert(InsertPose type, float time) {
+			if (postInit.insertPoseAt == null) {
+				postInit.insertPoseAt = new Float2ObjectArrayMap<>();
+			}
+			postInit.insertPoseAt.put(time, type);
 			return this;
 		}
 		
 		public RotpAnimDefinition build() {
 			instructions.onFinishedParsing();
-			RotpAnimDefinition anim = new RotpAnimDefinition(length, loopBackTo, animationByBone, instructions, null);
+			RotpAnimDefinition anim = new RotpAnimDefinition(length, loopBackTo, 
+					animationByBone, 
+					instructions,
+					null);
 			
-			anim.postInit(this.poses);
+			anim.postInit(postInit);
 			
 			if (mirrorDefaultSide != null) {
 				anim.animationMirror = new AnimationMirror(mirrorDefaultSide, mirrorStart, mirrorEnd);

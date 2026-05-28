@@ -10,6 +10,7 @@ import java.util.function.IntFunction;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
+import com.github.standobyte.jojo.client.entityanim.InsertPose;
 import com.github.standobyte.jojo.client.entityanim.RotpAnimDefinition;
 import com.github.standobyte.jojo.client.entityanim.action.AnimActionPhase;
 import com.github.standobyte.jojo.client.entityanim.molang.animelement.AnimationChannelQuery;
@@ -115,6 +116,16 @@ public class ParseGeckoAnims {
 						}
 						case "coolPose" -> {
 							builder.addPoseTimestamp(assignmentValue, time, true);
+						}
+						case "insertPose" -> {
+							InsertPose type = switch (assignmentValue) {
+								case "idle" -> InsertPose.IDLE;
+								case "prevAction" -> InsertPose.PREV_ACTION;
+								default -> null;
+							};
+							if (type != null) {
+								builder.addPoseInsert(type, time);
+							}
 						}
 						case "mirror.default" -> {
 							HumanoidArm side = Enum.valueOf(HumanoidArm.class, assignmentValue);

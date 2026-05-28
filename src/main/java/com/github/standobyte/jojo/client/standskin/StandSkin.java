@@ -165,6 +165,17 @@ public class StandSkin {
 			}
 		}
 	}
+	
+	protected void postInit() {
+		if (standEntityAnims != null) {
+			AnimFramePose idlePose = this.getStandIdlePose();
+			for (AnimVariantsList animVariants : standEntityAnims.namedAnimations.values()) {
+				for (RotpAnimDefinition anim : animVariants.anims) {
+					anim.onStandSkinFinalized(this, idlePose);
+				}
+			}
+		}
+	}
 
 
 	public Optional<ResourceLocation> getNonDefaultId() {

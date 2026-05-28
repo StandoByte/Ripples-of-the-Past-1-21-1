@@ -16,7 +16,7 @@ public class AnimationChannelQuery implements IAnimationChannel {
 		setKeyframes(keyframes);
 	}
 
-	protected void setKeyframes(KeyframeQuery[] keyframes) {
+	public void setKeyframes(KeyframeQuery[] keyframes) {
 		this.rotpKeyframes = keyframes;
 		this.vanillaKeyframes = toVanilla(keyframes);
 	}

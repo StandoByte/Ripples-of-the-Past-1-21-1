@@ -702,6 +702,10 @@ public class StandSkinsLoader implements PreparableReloadListener, AutoCloseable
 				skin.defaultSkin = defaultStandSkin;
 			}
 			
+			for (StandSkin skin : standSkins) {
+				skin.postInit();
+			}
+			
 			skinsByStand.put(standId, Collections.unmodifiableList(standSkins));
 		}
 	}
