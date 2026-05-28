@@ -196,7 +196,7 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 				
 				RestoreResult result = restoreBlocks(serverLevel, standEntity, blocks.stream(), 
 						blocksToRestore, eyePosI, 
-						creative, resolveEffect && !onlyAimedAt, true, 
+						creative, resolveEffect && !onlyAimedAt, 
 						playerUser, itemsSource);
 				
 				synchedData.set(IS_RESTORING, result.isRestoring);
@@ -307,7 +307,7 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 
 	public static RestoreResult restoreBlocks(ServerLevel level, Entity trackedEntity, Stream<BlockToFix<?>> blocks, 
 			float limit, Vec3i eyePos, 
-			boolean isCreative, boolean randomizePos, boolean forgetFailed, 
+			boolean isCreative, boolean randomizePos, 
 			@Nullable Player playerWithXp, List<ItemStack> itemsSource) {
 		RestoreResult result = new RestoreResult();
 		if (limit == 0) return result;
@@ -320,13 +320,12 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 							if (restorationExclude(block, targetPos, level)) {
 								yield false;
 							}
-							if (blockCanBePlaced(level, targetPos, block.state)) {
-								yield true;
-							}
-							if (forgetFailed) {
+							
+							BlockPlaceCheck canPlace = blockCanBePlaced(level, targetPos, block.state);
+							if (canPlace == BlockPlaceCheck.OCCUPIED) {
 								result.blocksToForget.add(block.pos);
 							}
-							yield false;
+							yield canPlace.canPlace;
 						}
 						default -> true;
 					};
@@ -521,7 +520,7 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 					RANDOM.nextBoolean() ? RANDOM.nextInt(3) - 1 : 0, 
 					RANDOM.nextInt(2) + 1,
 					RANDOM.nextBoolean() ? RANDOM.nextInt(3) - 1 : 0);
-			if (blockCanBePlaced(level, blockPos, blockState)) {
+			if (blockCanBePlaced(level, blockPos, blockState).canPlace) {
 				boolean differentBlockAtRandomPos = false;
 				BrokenBlocksChunkData data = BrokenBlocksChunkData.getChunkData(level, randomPos);
 				if (data != null && data.wasBlockBroken(randomPos)) {
@@ -532,7 +531,7 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 				}
 			}
 		}
-		if (blockCanBePlaced(level, blockPos, blockState)
+		if (blockCanBePlaced(level, blockPos, blockState).canPlace
 				&& (consumeNeededItems(restorationCost, itemsSource, null) || isCreative)) {
 			if (!isCreative && consumeXpFrom != null && xpCost > 0) {
 				consumeXpFrom.giveExperiencePoints(-xpCost);
@@ -546,9 +545,24 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 		}
 	}
 
-	public static boolean blockCanBePlaced(Level level, BlockPos targetPos, BlockState placedBlockState) {
+	public static BlockPlaceCheck blockCanBePlaced(Level level, BlockPos targetPos, BlockState placedBlockState) {
 		BlockState curBlockState = level.getBlockState(targetPos);
-		return placedBlockState.canSurvive(level, targetPos) && FallingBlock.isFree(curBlockState);
+		if (!FallingBlock.isFree(curBlockState)) {
+			return BlockPlaceCheck.OCCUPIED;
+		}
+		return placedBlockState.canSurvive(level, targetPos) ? BlockPlaceCheck.FREE : BlockPlaceCheck.CANT_SURVIVE;
+	}
+	
+	public enum BlockPlaceCheck {
+		FREE(true),
+		OCCUPIED(false),
+		CANT_SURVIVE(false);
+		
+		public final boolean canPlace;
+
+		private BlockPlaceCheck(boolean canPlace) {
+			this.canPlace = canPlace;
+		}
 	}
 
 	// methods to be called from outside

@@ -95,7 +95,7 @@ public class TranslucentBlockRenderHelper {
 				
 				Collection<BlockToFix<PrevBlockInfo>> allFixableBlocks = ability.getBrokenBlocksInRange(mc.level, 
 						eyePosI, 32, lookVec, eyePos, 
-						(BlockPos targetPos, PrevBlockInfo block) -> CrazyDRestoreTerrainAbility.blockCanBePlaced(mc.level, targetPos, block.state));
+						(BlockPos targetPos, PrevBlockInfo block) -> CrazyDRestoreTerrainAbility.blockCanBePlaced(mc.level, targetPos, block.state).canPlace);
 				Predicate<BlockPos> inAbilityRange = blockPos -> CrazyDRestoreTerrainAbility.blockPosSelectedForRestoration(blockPos, cameraEntity, 
 						lookVec, eyePos, eyePosI, manhattanRange, 
 						resolveEffect, mc.player.isShiftKeyDown());
