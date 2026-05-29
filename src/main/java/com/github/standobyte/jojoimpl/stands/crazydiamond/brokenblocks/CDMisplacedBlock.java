@@ -2,6 +2,7 @@ package com.github.standobyte.jojoimpl.stands.crazydiamond.brokenblocks;
 
 import com.github.standobyte.jojo.util.functions_network.StreamCodecs;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.minecraft.core.BlockPos;
@@ -13,11 +14,12 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SnowyDirtBlock;
 
 public record CDMisplacedBlock(BlockPos misplacedPos, Block block) {
-	public static final Codec<CDMisplacedBlock> CODEC = RecordCodecBuilder.mapCodec(
+	public static final MapCodec<CDMisplacedBlock> MAP_CODEC = RecordCodecBuilder.mapCodec(
 			instance -> instance.group(
 					BlockPos.CODEC.fieldOf("pos").forGetter(data -> data.misplacedPos),
 					BuiltInRegistries.BLOCK.byNameCodec().fieldOf("block").forGetter(data -> data.block))
-			.apply(instance, CDMisplacedBlock::new)).codec();
+			.apply(instance, CDMisplacedBlock::new));
+	public static final Codec<CDMisplacedBlock> CODEC = MAP_CODEC.codec();
 	
 	public static final StreamCodec<RegistryFriendlyByteBuf, CDMisplacedBlock> TO_CLIENT = StreamCodecs.unitWhateverInput(new CDMisplacedBlock(null, null));
 	
