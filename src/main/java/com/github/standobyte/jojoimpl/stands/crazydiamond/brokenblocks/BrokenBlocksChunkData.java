@@ -64,6 +64,10 @@ public class BrokenBlocksChunkData implements INBTSerializable<CompoundTag> {
 
 	public void saveBrokenBlock(PrevBlockInfo prevBlock) {
 		brokenBlocks.put(prevBlock.pos, prevBlock);
+		addBlockToSync(prevBlock);
+	}
+	
+	public void addBlockToSync(PrevBlockInfo prevBlock) {
 		if (!chunk.getLevel().isClientSide()) {
 			blocksToSync.add(prevBlock);
 		}
@@ -91,7 +95,7 @@ public class BrokenBlocksChunkData implements INBTSerializable<CompoundTag> {
 				Iterator<Map.Entry<BlockPos, PrevBlockInfo>> it = brokenBlocks.entrySet().iterator();
 				while (it.hasNext()) {
 					Map.Entry<BlockPos, PrevBlockInfo> entry = it.next();
-					if (CrazyDRestoreTerrainAbility.blockCanBePlaced(chunk.getLevel(), entry.getKey(), entry.getValue().state)) {
+					if (CrazyDRestoreTerrainAbility.blockCanBePlaced(chunk.getLevel(), entry.getKey(), entry.getValue().state).canPlace) {
 						blocksToSync.add(entry.getValue());
 					}
 					else {

@@ -1,8 +1,6 @@
 package com.github.standobyte.jojoimpl.stands.crazydiamond.brokenblocks;
 
 import java.util.Collection;
-import java.util.Collections;
-import java.util.Optional;
 
 import com.github.standobyte.jojo.PacketsRegister;
 import com.github.standobyte.jojo.client.ClientProxy;

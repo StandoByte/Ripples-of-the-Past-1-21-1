@@ -4,13 +4,16 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 import javax.annotation.Nullable;
 
 import com.github.standobyte.jojo.init.ModItemDataComponents;
+import com.github.standobyte.jojo.util.functions.NBTUtil;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDRestoreTerrainAbility;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.brokenblocks.EntityMadeFromBlock.EntityReference;
+import com.mojang.datafixers.util.Pair;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -31,7 +34,8 @@ public class PrevBlockInfo {
 
 	public final List<ItemStack> drops;
 	public boolean hasAnchorDrop;
-	private int xp = 0;
+	public int xp = 0;
+	public Optional<CDMisplacedBlock> misplaced = Optional.empty();
 	public List<EntityReference> blockShards;
 
 	public boolean alwaysKeepNBT;
@@ -89,6 +93,8 @@ public class PrevBlockInfo {
 		for (ItemStack stack : drops) {
 			itemsNBT.add(stack.save(registries));
 		}
+		misplaced.ifPresent(misplacedData -> CDMisplacedBlock.CODEC.encodeStart(NbtOps.INSTANCE, misplacedData)
+				.ifSuccess(tag -> nbt.put("Misplaced", tag)));
 		nbt.put("Drops", itemsNBT);
 		nbt.putInt("Xp", xp);
 
@@ -106,6 +112,11 @@ public class PrevBlockInfo {
 		
 		boolean keepNBT = nbt.getBoolean("Keep");
 		if (!(keepNBT || loadEverything)) return null;
+		
+		BlockPos pos = BlockPos.CODEC.parse(NbtOps.INSTANCE, nbt.get("Pos")).result().orElse(null);
+		if (pos == null) return null;
+		BlockState state = BlockState.CODEC.parse(NbtOps.INSTANCE, nbt.get("State")).result().orElse(null);
+		if (state == null) return null;
 
 		List<ItemStack> drops = new ArrayList<>();
 		ListTag dropsNBT = nbt.getList("Drops", Tag.TAG_COMPOUND);
@@ -116,15 +127,13 @@ public class PrevBlockInfo {
 				drops.add(item);
 			}
 		}
-		
-		BlockPos pos = BlockPos.CODEC.parse(NbtOps.INSTANCE, nbt.get("Pos")).result().orElse(null);
-		if (pos == null) return null;
-		BlockState state = BlockState.CODEC.parse(NbtOps.INSTANCE, nbt.get("State")).result().orElse(null);
-		if (state == null) return null;
 
 		PrevBlockInfo block = new PrevBlockInfo(pos, state, drops);
 		block.alwaysKeepNBT = keepNBT;
 		block.xp = nbt.getInt("Xp");
+		block.misplaced = NBTUtil.getCompoundOptional(nbt, "Misplaced").flatMap(
+				tag -> CDMisplacedBlock.CODEC.decode(NbtOps.INSTANCE, tag).result())
+				.map(Pair::getFirst);
 		return block;
 	}
 	
@@ -133,9 +142,11 @@ public class PrevBlockInfo {
 			ByteBufCodecs.idMapper(Block.BLOCK_STATE_REGISTRY), block -> block.state, 
 //			ItemStack.LIST_STREAM_CODEC, block -> block.drops,
 			ByteBufCodecs.BOOL, block -> block.hasAnchorDrop, 
-			(BlockPos pos, BlockState state, Boolean hasAnchorDrop) -> {
+			CDMisplacedBlock.TO_CLIENT.apply(ByteBufCodecs::optional), block -> block.misplaced, 
+			(BlockPos pos, BlockState state, Boolean hasAnchorDrop, Optional<CDMisplacedBlock> misplaced) -> {
 				PrevBlockInfo block = new PrevBlockInfo(pos, state, Collections.emptyList());
 				block.hasAnchorDrop = hasAnchorDrop;
+				block.misplaced = misplaced;
 				return block;
 			});
 

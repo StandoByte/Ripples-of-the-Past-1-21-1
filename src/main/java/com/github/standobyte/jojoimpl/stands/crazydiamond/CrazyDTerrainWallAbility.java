@@ -6,7 +6,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.function.BiPredicate;
+import java.util.function.Consumer;
 
 import com.github.standobyte.jojo.powersystem.ability.AbilityId;
 import com.github.standobyte.jojo.powersystem.ability.AbilityType;
@@ -16,8 +16,8 @@ import com.github.standobyte.jojoimpl.stands.crazydiamond.brokenblocks.PrevBlock
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 public class CrazyDTerrainWallAbility extends CrazyDRestoreTerrainAbility {
@@ -26,11 +26,35 @@ public class CrazyDTerrainWallAbility extends CrazyDRestoreTerrainAbility {
 		super(abilityType, abilityId);
 	}
 
+	@SuppressWarnings({ "unchecked", "rawtypes" })
 	@Override
-	protected Collection<BlockToFix<PrevBlockInfo>> blocksToTargetPositions(Iterable<PrevBlockInfo> allBlocks, 
-			Vec3i centerPos, Level level, Vec3 lookVec, Vec3 eyePosD, 
-			BiPredicate<BlockPos, PrevBlockInfo> filter) {
-		List<BlockToFix<PrevBlockInfo>> blocksToRestore = new ArrayList<>();
+	protected Collection<BlockToFix<?>> getFixableBlocksInRange(ServerLevel level, 
+			Vec3i center, int blockRange, Vec3 lookVec, Vec3 eyePosD, boolean resolve, boolean aimedOnly,
+			Consumer<BlockPos> forgetOccupiedBlock) {
+		List<PrevBlockInfo> allBlocksInArea = getAllBlocksInArea(level, center, blockRange, resolve);
+		
+		Collection<BlockToFix<PrevBlockInfo>> blocksDestroyed = getDestroyedBlocksToFix(level, allBlocksInArea, 
+				center, blockRange, lookVec, eyePosD, resolve, aimedOnly,
+				forgetOccupiedBlock);
+		
+		/* other kinds of fixable blocks are not included
+		 *   blocks with cracks from Stand punches
+		 *   walls brought back to original places
+		 */
+		
+		return (Collection<BlockToFix<?>>) (Collection) blocksDestroyed;
+	}
+	
+	@Override
+	public Collection<BlockToFix<PrevBlockInfo>> getDestroyedBlocksToFix(Level level, List<PrevBlockInfo> allBlocks, 
+			Vec3i center, int blockRange, Vec3 lookVec, Vec3 eyePosD, boolean resolve, boolean aimedOnly,
+			Consumer<BlockPos> forgetOccupiedBlock) {
+		allBlocks = allBlocks.stream()
+				.filter(block -> block.state.isCollisionShapeFullBlock(level, block.pos)
+						&& block.pos.distManhattan(center) <= blockRange
+						&& block.misplaced.isEmpty())
+				.sorted(Comparator.comparingInt(block -> distSqrInt(block.pos, center)))
+				.toList();
 		
 		List<BlockPos> wallBlockPositions = new ArrayList<>();
 		Collection<BlockPos> range = SPHERE.stream()
@@ -40,25 +64,51 @@ public class CrazyDTerrainWallAbility extends CrazyDRestoreTerrainAbility {
 		BlockPos wallCenterPos = new BlockPos(MathUtil.closestIntVec(eyePosD.add(lookVec.scale(3))));
 		for (BlockPos offset : range) {
 			BlockPos blockPos = wallCenterPos.offset(offset);
-			BlockState curBlockState = level.getBlockState(blockPos);
-			if (curBlockState.isEmpty() || curBlockState.canBeReplaced()) {
+			if (isBlockFree(level, blockPos)) {
 				wallBlockPositions.add(blockPos);
 			}
 		}
 		
+		boolean clientSide = level.isClientSide();
+		List<BlockToFix<PrevBlockInfo>> blocksToRestore = new ArrayList<>();
+
 		int i = 0;
 		for (PrevBlockInfo block : allBlocks) {
 			if (i >= wallBlockPositions.size()) break;
 			
 			BlockPos targetPos = wallBlockPositions.get(i);
-			if (block.state.isCollisionShapeFullBlock(level, targetPos) && filter.test(targetPos, block)) {
-				BlockToFix<PrevBlockInfo> blockToRestore = new BlockToFix<>(block);
-				blockToRestore.targetPos = targetPos;
-				blocksToRestore.add(blockToRestore);
+			BlockToFix<PrevBlockInfo> blockToFix = null;
+			
+			if (!restorationExclude(block, targetPos, level)) {
+				if (!canBeADestroyedBlock(level, block.pos)) {
+					if (!clientSide) {
+						forgetOccupiedBlock.accept(block.pos);
+					}
+				}
+				else {
+					BlockPlaceCheck canPlace = blockCanBePlaced(level, targetPos, block.state);
+					if (canPlace.canPlace) {
+						blockToFix = new BlockToFix<>(block);
+						blockToFix.targetPos = targetPos;
+					}
+				}
+			}
+			
+			if (blockToFix != null) {
+				blocksToRestore.add(blockToFix);
 				i++;
 			}
 		}
+		
 		return blocksToRestore;
+	}
+	
+	// why does Vec3i#distSqr(Vec3i) cast to double
+	public static int distSqrInt(Vec3i vec1, Vec3i vec2) {
+		int dx = vec1.getX() - vec2.getX();
+		int dy = vec1.getY() - vec2.getY();
+		int dz = vec1.getZ() - vec2.getZ();
+		return dx * dx + dy * dy + dz * dz;
 	}
 
 

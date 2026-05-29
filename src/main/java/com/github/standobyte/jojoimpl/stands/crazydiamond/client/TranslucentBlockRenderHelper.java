@@ -2,7 +2,7 @@ package com.github.standobyte.jojoimpl.stands.crazydiamond.client;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.function.Predicate;
+import java.util.List;
 
 import org.lwjgl.opengl.GL14;
 
@@ -92,15 +92,13 @@ public class TranslucentBlockRenderHelper {
 				Vec3 eyePos = cameraEntity.getEyePosition(1.0F);
 				Vec3i eyePosI = MathUtil.closestIntVec(eyePos);
 				Vec3 lookVec = cameraEntity.getLookAngle();
-				
-				Collection<BlockToFix<PrevBlockInfo>> allFixableBlocks = ability.getBrokenBlocksInRange(mc.level, 
-						eyePosI, 32, lookVec, eyePos, 
-						(BlockPos targetPos, PrevBlockInfo block) -> CrazyDRestoreTerrainAbility.blockCanBePlaced(mc.level, targetPos, block.state));
-				Predicate<BlockPos> inAbilityRange = blockPos -> CrazyDRestoreTerrainAbility.blockPosSelectedForRestoration(blockPos, cameraEntity, 
-						lookVec, eyePos, eyePosI, manhattanRange, 
-						resolveEffect, mc.player.isShiftKeyDown());
-				TranslucentBlockRenderHelper.renderCDRestorationTranslucentBlocks(poseStack, mc, 
-						allFixableBlocks, inAbilityRange);
+				boolean onlyAimedAt = mc.player.isShiftKeyDown();
+
+				List<PrevBlockInfo> allBlocksInArea = ability.getAllBlocksInArea(mc.level, eyePosI, 32, resolveEffect);
+				Collection<BlockToFix<PrevBlockInfo>> allFixableBlocks = ability.getDestroyedBlocksToFix(mc.level, allBlocksInArea, 
+						eyePosI, manhattanRange, lookVec, eyePos, resolveEffect, onlyAimedAt,
+						null);
+				TranslucentBlockRenderHelper.renderCDRestorationTranslucentBlocks(poseStack, mc, allFixableBlocks);
 			}
 		}
 	}
@@ -108,7 +106,7 @@ public class TranslucentBlockRenderHelper {
 	public static Collection<BlockPos> highlightedBlocks = new ArrayList<>();
 
 	public static void renderCDRestorationTranslucentBlocks(PoseStack poseStack, Minecraft mc, 
-			Collection<BlockToFix<PrevBlockInfo>> blocks, Predicate<BlockPos> inAbilityRange) {
+			Collection<BlockToFix<PrevBlockInfo>> blocks) {
 		if (buffers == null) {
 			RenderStateShard.OutputStateShard targetShard = new RenderStateShard.OutputStateShard(
 					"crazy_d_blocks", 
@@ -158,7 +156,7 @@ public class TranslucentBlockRenderHelper {
 					targetPos.getX(), 
 					targetPos.getY(), 
 					targetPos.getZ());
-			boolean isHighlighted = inAbilityRange.test(targetPos);
+			boolean isHighlighted = blockEntry.inFixArea;
 			int overlay = isHighlighted ? overlayTexture : OverlayTexture.NO_OVERLAY;
 
 			RenderShape renderShape = blockState.getRenderShape();
