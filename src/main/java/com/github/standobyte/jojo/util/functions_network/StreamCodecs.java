@@ -58,6 +58,20 @@ public class StreamCodecs {
 		}
 	};
 
+	/** Unlike {@link StreamCodec#unit(Object)}, doesn't crash if you try to encode a different value.
+	 *  Use for when the client only needs to have a dummy object as a sign of it existing on the server, not necessarily its contents. */
+	public static <B, V> StreamCodec<B, V> unitWhateverInput(final V outputValue) {
+		return new StreamCodec<B, V>() {
+			@Override
+			public V decode(B buf) {
+				return outputValue;
+			}
+
+			@Override
+			public void encode(B buf, V doesntMatter) {}
+		};
+	}
+
 	public static <B extends FriendlyByteBuf, V> StreamCodec<B, V[]> array(final StreamCodec<B, V> codec) {
 		return new StreamCodec<B, V[]>() {
 			@Override

@@ -52,6 +52,7 @@ import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDAnchorBlockAbili
 import com.github.standobyte.jojoimpl.stands.crazydiamond.brokenblocks.BlockBreaking;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.brokenblocks.BrokenBlocksChunkData;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.brokenblocks.CDBlocksRestoredPacket;
+import com.github.standobyte.jojoimpl.stands.crazydiamond.brokenblocks.CDMisplacedBlock;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.brokenblocks.EntityMadeFromBlock;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.brokenblocks.EntityMadeFromBlock.EntityReference;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.brokenblocks.PrevBlockInfo;
@@ -80,6 +81,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.FireBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -269,7 +271,7 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 	protected Collection<BlockToFix<?>> getFixableBlocksInRange(ServerLevel level, 
 			Vec3i center, int blockRange, Vec3 lookVec, Vec3 eyePosD, boolean resolve, boolean aimedOnly,
 			Consumer<BlockPos> forgetOccupiedBlock) {
-		List<PrevBlockInfo> allBlocksInArea = getAllBlocksInArea(level, center, blockRange);
+		List<PrevBlockInfo> allBlocksInArea = getAllBlocksInArea(level, center, blockRange, resolve);
 		
 		Collection<BlockToFix<PrevBlockInfo>> blocksDestroyed = getDestroyedBlocksToFix(level, allBlocksInArea, 
 				center, blockRange, lookVec, eyePosD, resolve, aimedOnly,
@@ -281,7 +283,7 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 		return allFixable;
 	}
 	
-	public List<PrevBlockInfo> getAllBlocksInArea(Level level, Vec3i center, int blockRange) {
+	public List<PrevBlockInfo> getAllBlocksInArea(Level level, Vec3i center, int blockRange, boolean randomizedPos) {
 		int chunkXMin = center.getX() - blockRange >> 4;
 		int chunkXMax = center.getX() + blockRange >> 4;
 		int chunkZMin = center.getZ() - blockRange >> 4;
@@ -296,7 +298,9 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 					if (data != null) {
 						for (Map.Entry<BlockPos, PrevBlockInfo> blockEntry : data.brokenBlocks.entrySet()) {
 							PrevBlockInfo block = blockEntry.getValue();
-							allBlocks.add(block);
+							if (!(randomizedPos && block.misplaced.isPresent())) {
+								allBlocks.add(block);
+							}
 						}
 					}
 				}
@@ -486,11 +490,17 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 						if (placeBlockNow) {
 //							result.blocksTried.add(block.pos);
 							if (tryPlaceBlock(level, targetBlockPos, block.state, isCreative, randomizePos, 
-									block.drops, block.getDroppedXp(), playerWithXp, itemsSource)) {
+									block, playerWithXp, itemsSource, result)) {
 								result.blockForStaminaCost += blockToRestore;
 								result.blocksFixParticles.add(targetBlockPos);
-								result.blocksToForget.add(block.pos);
 								result.isRestoring |= true;
+								if (!block.pos.equals(targetBlockPos)) {
+									block.misplaced = Optional.of(new CDMisplacedBlock(targetBlockPos, block.state.getBlock()));
+									result.blocksToResync.put(block.pos, block);
+								}
+								else {
+									result.blocksToForget.add(block.pos);
+								}
 							}
 						}
 						else if (didSmthElse) {
@@ -519,6 +529,17 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 					new CDBlocksRestoredPacket(result.blocksFixParticles, result.entitiesFixParticles));
 		}
 		forgetBrokenBlocks(level, result.blocksToForget);
+		
+		// for when the broken block data was modified in place, i.e. "misplaced block" data is added
+		for (var blockToResync : result.blocksToResync.entrySet()) {
+			BlockPos pos = blockToResync.getKey();
+			BrokenBlocksChunkData chunkData = __chunkDataCache.computeIfAbsent(
+					pos, blockPos -> BrokenBlocksChunkData.getExistingData(level, blockPos));
+			if (chunkData != null) {
+				chunkData.addBlockToSync(blockToResync.getValue());
+			}
+		}
+		__chunkDataCache.clear();
 
 		return result;
 	}
@@ -530,6 +551,7 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 		public final Set<BlockPos> blocksFixParticles = new HashSet<>();
 		public final IntSet entitiesFixParticles = new IntArraySet();
 		public final Set<BlockPos> blocksToForget = new HashSet<>();
+		public final Map<BlockPos, PrevBlockInfo> blocksToResync = new HashMap<>();
 	}
 	
 
@@ -560,10 +582,23 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 
 
 	public static boolean tryPlaceBlock(Level level, BlockPos blockPos, BlockState blockState, boolean isCreative, boolean randomizePos, 
-			List<ItemStack> restorationCost, int xpCost, @Nullable Player consumeXpFrom, List<ItemStack> itemsSource) {
+			PrevBlockInfo prevBlockInfo, @Nullable Player consumeXpFrom, List<ItemStack> itemsSource, RestoreResult result) {
+		List<ItemStack> restorationCost = prevBlockInfo.drops;
+		int xpCost = prevBlockInfo.xp;
+		
 		if (!isCreative && xpCost > 0 && (consumeXpFrom == null || XpFormulas.getTotalExperience(consumeXpFrom) < xpCost)) {
 			return false;
 		}
+
+		CDMisplacedBlock misplaced = prevBlockInfo.misplaced.orElse(null);
+		if (misplaced != null) {
+			BlockState misplacedBlock = level.getBlockState(misplaced.misplacedPos());
+			
+			if (!CDMisplacedBlock.isBasicallySameBlock(misplacedBlock.getBlock(), misplaced.block())) {
+				return false;
+			}
+		}
+		
 		if (randomizePos) {
 			RandomSource RANDOM = OOPMoment.RANDOM;
 			BlockPos randomPos = blockPos = blockPos.offset(
@@ -581,11 +616,25 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 				}
 			}
 		}
+		
 		if (blockCanBePlaced(level, blockPos, blockState).canPlace
 				&& (consumeNeededItems(restorationCost, itemsSource, null) || isCreative)) {
+			prevBlockInfo.drops.clear();
+			
 			if (!isCreative && consumeXpFrom != null && xpCost > 0) {
 				consumeXpFrom.giveExperiencePoints(-xpCost);
+				prevBlockInfo.xp = 0;
 			}
+			
+			if (misplaced != null) {
+				BlockPos misplacedPos = misplaced.misplacedPos();
+				if (result != null) {
+					result.blocksFixParticles.add(misplacedPos);
+				}
+				level.setBlock(misplacedPos, Blocks.AIR.defaultBlockState(), 3);
+				prevBlockInfo.misplaced = Optional.empty();
+			}
+			
 			blockState = Block.updateFromNeighbourShapes(blockState, level, blockPos);
 			level.setBlockAndUpdate(blockPos, blockState);
 			return true;
@@ -641,16 +690,16 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 		return null;
 	}
 
+	static HashMap<BlockPos, BrokenBlocksChunkData> __chunkDataCache = new HashMap<>();
 	public static void forgetBrokenBlocks(Level level, Collection<BlockPos> posCollection) {
-		posCollection.stream()
-		.map(pos -> BrokenBlocksChunkData.getExistingData(level, pos))
-		.distinct()
-		.filter(Objects::nonNull)
-		.forEach(data -> {
-			if (data != null) {
-				posCollection.forEach(pos -> data.removeBrokenBlock(pos));
+		for (BlockPos pos : posCollection) {
+			BrokenBlocksChunkData chunkData = __chunkDataCache.computeIfAbsent(
+					pos, blockPos -> BrokenBlocksChunkData.getExistingData(level, blockPos));
+			if (chunkData != null) {
+				chunkData.removeBrokenBlock(pos);
 			}
-		});
+		}
+		__chunkDataCache.clear();
 	}
 
 	// item cost stuff

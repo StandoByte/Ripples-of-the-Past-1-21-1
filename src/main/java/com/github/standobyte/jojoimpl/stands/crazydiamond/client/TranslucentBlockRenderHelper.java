@@ -94,7 +94,7 @@ public class TranslucentBlockRenderHelper {
 				Vec3 lookVec = cameraEntity.getLookAngle();
 				boolean onlyAimedAt = mc.player.isShiftKeyDown();
 
-				List<PrevBlockInfo> allBlocksInArea = ability.getAllBlocksInArea(mc.level, eyePosI, 32);
+				List<PrevBlockInfo> allBlocksInArea = ability.getAllBlocksInArea(mc.level, eyePosI, 32, resolveEffect);
 				Collection<BlockToFix<PrevBlockInfo>> allFixableBlocks = ability.getDestroyedBlocksToFix(mc.level, allBlocksInArea, 
 						eyePosI, manhattanRange, lookVec, eyePos, resolveEffect, onlyAimedAt,
 						null);

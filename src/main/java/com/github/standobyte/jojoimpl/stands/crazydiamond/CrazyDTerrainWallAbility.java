@@ -25,6 +25,25 @@ public class CrazyDTerrainWallAbility extends CrazyDRestoreTerrainAbility {
 	public CrazyDTerrainWallAbility(AbilityType<?> abilityType, AbilityId abilityId) {
 		super(abilityType, abilityId);
 	}
+
+	@SuppressWarnings({ "unchecked", "rawtypes" })
+	@Override
+	protected Collection<BlockToFix<?>> getFixableBlocksInRange(ServerLevel level, 
+			Vec3i center, int blockRange, Vec3 lookVec, Vec3 eyePosD, boolean resolve, boolean aimedOnly,
+			Consumer<BlockPos> forgetOccupiedBlock) {
+		List<PrevBlockInfo> allBlocksInArea = getAllBlocksInArea(level, center, blockRange, resolve);
+		
+		Collection<BlockToFix<PrevBlockInfo>> blocksDestroyed = getDestroyedBlocksToFix(level, allBlocksInArea, 
+				center, blockRange, lookVec, eyePosD, resolve, aimedOnly,
+				forgetOccupiedBlock);
+		
+		/* other kinds of fixable blocks are not included
+		 *   blocks with cracks from Stand punches
+		 *   walls brought back to original places
+		 */
+		
+		return (Collection<BlockToFix<?>>) (Collection) blocksDestroyed;
+	}
 	
 	@Override
 	public Collection<BlockToFix<PrevBlockInfo>> getDestroyedBlocksToFix(Level level, List<PrevBlockInfo> allBlocks, 
@@ -32,7 +51,8 @@ public class CrazyDTerrainWallAbility extends CrazyDRestoreTerrainAbility {
 			Consumer<BlockPos> forgetOccupiedBlock) {
 		allBlocks = allBlocks.stream()
 				.filter(block -> block.state.isCollisionShapeFullBlock(level, block.pos)
-						&& block.pos.distManhattan(center) <= blockRange)
+						&& block.pos.distManhattan(center) <= blockRange
+						&& block.misplaced.isEmpty())
 				.sorted(Comparator.comparingInt(block -> distSqrInt(block.pos, center)))
 				.toList();
 		
@@ -81,13 +101,6 @@ public class CrazyDTerrainWallAbility extends CrazyDRestoreTerrainAbility {
 		}
 		
 		return blocksToRestore;
-	}
-	
-	@SuppressWarnings({ "unchecked", "rawtypes" })
-	@Override
-	protected Collection<BlockToFix<?>> addPartiallyBrokenBlocks(Collection<BlockToFix<PrevBlockInfo>> blocks, ServerLevel level, 
-			Vec3i center, int blockRange, Vec3 lookVec, Vec3 eyePosD, boolean resolve, boolean aimedOnly) {
-		return (Collection<BlockToFix<?>>) (Collection) blocks;
 	}
 	
 	// why does Vec3i#distSqr(Vec3i) cast to double

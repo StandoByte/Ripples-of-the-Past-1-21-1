@@ -64,6 +64,10 @@ public class BrokenBlocksChunkData implements INBTSerializable<CompoundTag> {
 
 	public void saveBrokenBlock(PrevBlockInfo prevBlock) {
 		brokenBlocks.put(prevBlock.pos, prevBlock);
+		addBlockToSync(prevBlock);
+	}
+	
+	public void addBlockToSync(PrevBlockInfo prevBlock) {
 		if (!chunk.getLevel().isClientSide()) {
 			blocksToSync.add(prevBlock);
 		}
