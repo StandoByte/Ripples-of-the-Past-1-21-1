@@ -10,6 +10,7 @@ import com.github.standobyte.jojo.adventure.character.CharacterPersonData;
 import com.github.standobyte.jojo.adventure.npc.ai.NpcCombatAiPrototype;
 import com.github.standobyte.jojo.adventure.npc.ai.inventory.ItemManageAI;
 import com.github.standobyte.jojo.adventure.npc.debug.NpcFlags;
+import com.github.standobyte.jojo.core.JojoMod;
 import com.github.standobyte.jojo.init.ModDataAttachmentTypes;
 import com.github.standobyte.jojo.init.ModEntityDataSerializers;
 import com.github.standobyte.jojo.init.ModEntityTypes;
@@ -17,6 +18,7 @@ import com.github.standobyte.jojo.mixin.entity_like_player.npc.PlayerAccessor;
 import com.github.standobyte.jojo.subsystems.entity_playerwrapper.EntityAsPlayerWrapper;
 import com.github.standobyte.jojo.subsystems.entity_playerwrapper.RemoteClientPlayerLivingWrapper;
 import com.github.standobyte.jojo.subsystems.entity_playerwrapper.ServerPlayerLivingWrapper;
+import com.github.standobyte.jojo.subsystems.entity_playerwrapper.TickWrappedPlayerEntity;
 import com.github.standobyte.jojo.util.functions.BitwiseFlagUtil;
 import com.github.standobyte.jojo.util.functions.NBTUtil;
 import com.mojang.authlib.properties.PropertyMap;
@@ -32,7 +34,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.DifficultyInstance;
@@ -173,25 +174,28 @@ public class PowerUserMobEntity extends Mob implements EntityAsPlayerWrapper, Ha
 
 	@Override
 	public void tick() {
+		Player asPlayer = playerWrapper != null ? playerWrapper.asPlayer() : null;
+		
+		if (asPlayer != null) {
+			TickWrappedPlayerEntity.tickPlayerSpecificVanillaEffects(asPlayer, this);
+		}
 		super.tick();
         this.updateSwingTime();
-		if (playerWrapper != null) {
-			Player asPlayer = playerWrapper.asPlayer();
-			if (asPlayer instanceof ServerPlayer asServerPlayer) {
-				asPlayer.setHealth(this.getHealth());
-				
-				asServerPlayer.doTick();
-				
-				this.setHealth(asPlayer.getHealth());
+        TickWrappedPlayerEntity.thisShouldTickForLivingEntitiesAndNotJustPlayers(this);
+		if (asPlayer != null) {
+			TickWrappedPlayerEntity.doTick(asPlayer, this);
+			if (!level().isClientSide()) {
 				FoodData foodData = asPlayer.getFoodData();
 				entityData.set(SYNC_HUNGER, foodData.getFoodLevel());
 				entityData.set(SYNC_SATURATION, foodData.getSaturationLevel());
 			}
-			else {
-				asPlayer.tick();
-			}
-			ServerPlayerLivingWrapper.copyData(this, asPlayer);
 		}
+	}
+
+	@Override
+	public void die(DamageSource damageSource) {
+		JojoMod.getLogger().info("{}", this, damageSource.getLocalizedDeathMessage(this).getString());
+		super.die(damageSource);
 	}
 
 	@Override

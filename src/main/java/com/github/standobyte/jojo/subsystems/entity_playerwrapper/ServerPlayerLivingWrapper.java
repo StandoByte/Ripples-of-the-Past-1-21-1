@@ -17,6 +17,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stat;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -111,7 +112,6 @@ public class ServerPlayerLivingWrapper extends FakePlayer implements EntityAsPla
 		LivingEntityAccessor _to = (LivingEntityAccessor) to;
 		_to.setAttributes(_from.getAttributes());
 		_to.setCombatTracker(_from.getCombatTracker());
-		// FIXME !!!!!!!!!!!!!!!!!!!!!!!! THEY WILL TICK TWICE YOU DUMBASS
 		_to.setActiveEffects(_from.getActiveEffects());
 	}
 	
@@ -195,6 +195,17 @@ public class ServerPlayerLivingWrapper extends FakePlayer implements EntityAsPla
 	@Override
 	public ItemCooldowns getCooldowns() {
 		return playerStandUser != null ? playerStandUser.getCooldowns() : super.getCooldowns();
+	}
+
+
+	@Override
+	public boolean hurt(DamageSource source, float amount) {
+		return actualEntity.hurt(source, amount);
+	}
+
+	@Override
+	public void die(DamageSource source) {
+		actualEntity.die(source);
 	}
 
 
