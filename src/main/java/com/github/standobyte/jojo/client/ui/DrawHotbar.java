@@ -67,7 +67,6 @@ public class DrawHotbar {
 				color);
 	}
 	
-	// TODO draw this only after the entire hotbar
 	public static void drawHotbarSelection(boolean isGreen, 
 			PoseStack poseStack, float x, float y, int color) {
 		ResourceLocation sheet = isGreen ? HOTBARS_TEX_GREEN : HOTBARS_TEX;

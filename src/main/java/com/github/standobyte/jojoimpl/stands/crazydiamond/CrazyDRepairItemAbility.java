@@ -98,8 +98,6 @@ public class CrazyDRepairItemAbility extends StandEntityAbility {
 	}
 
 
-	// TODO (item repair) CD heal particles on the model of the item being repaired
-	// TODO (item repair) sounds
 	public static class ItemRepair extends EntityActionInstance {
 		private Optional<ContainerSlotInput> inputInvSlot = Optional.empty();
 		private ItemStack repairedStack = ItemStack.EMPTY;

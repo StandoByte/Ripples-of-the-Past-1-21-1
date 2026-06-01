@@ -49,7 +49,7 @@ public record CDBlocksRestoredPacket(Collection<BlockPos> positions, Collection<
 
 		@Override
 		public void handle(CDBlocksRestoredPacket payload, IPayloadContext context) {
-			// FIXME do not send these packets to non-stand users at all
+			// TODO do not send these packets to non-stand users at all
 			if (ClientGlobals.canSeeStands) {
 				Level level = ClientProxy.getClientWorld();
 				for (BlockPos pos : payload.positions) {

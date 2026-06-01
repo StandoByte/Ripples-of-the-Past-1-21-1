@@ -27,7 +27,7 @@ import net.minecraft.world.item.crafting.StonecutterRecipe;
 
 public class AddRecipes {
 
-	// TODO ban items present in blasting recipes
+	// FIXME ban items present in blasting recipes
 	// TODO revert brewing recipes
 	// TODO revert nbt recipes (including netherite armor & armor trims)
 	// TODO clear Items.FILLED_MAP - free up the map id

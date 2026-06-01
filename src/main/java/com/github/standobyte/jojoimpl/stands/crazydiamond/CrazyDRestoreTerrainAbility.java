@@ -111,28 +111,6 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 		
 		return super.replaceWithSubAbility(context, abilities);
 	}
-
-	@Override
-	public ConditionCheck checkSpecificConditions(Power<?> context) {
-//		StandPower standPower = PowerClass.STAND.cast(context);
-//		if (standPower.userStandEffects.getEffects().anyMatch(
-//				effect -> effect.effectType == ModStandAbilities._PLACEHOLDER_CD_TURN_INTO_ANGELO_ROCK_EFFECT.get())) {
-//			return ConditionCheck.NEGATIVE;
-//		}
-//		LivingEntity user = context.getUser();
-//		Entity cameraEntity = restorationCenterEntity(user, standPower);
-//		Vec3i eyePosI = eyePos(cameraEntity);
-//		boolean hasResolveEffect = user.hasEffect(ModStatusEffects.RESOLVE);
-//		boolean onlyAimedAt = user.isShiftKeyDown();
-//		Level level = user.level();
-//		if (getBlocksInRange(level, user, eyePosI, restorationDistManhattan(hasResolveEffect), 
-//				block -> blockPosSelectedForRestoration(block, cameraEntity, cameraEntity.getLookAngle(), 
-//						cameraEntity.getEyePosition(1.0F), eyePosI, hasResolveEffect, onlyAimedAt)).count() == 0) {
-//			// FIXME !!!! NEGATIVE_CONTINUE_HOLD
-//			return ConditionCheck.NEGATIVE;
-//		}
-		return super.checkSpecificConditions(context);
-	}
 	
 	
 	public static class TerrainRestoration extends EntityActionInstance implements SyncedDataHolderExtended {
