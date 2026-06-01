@@ -51,8 +51,10 @@ public class MobAsPlayerInventory extends Inventory {
 	@Override
 	public void tick() {
 		super.tick();
-		ItemStack selectedItem = this.getSelected();
-		this.mob.setItemInHand(InteractionHand.MAIN_HAND, selectedItem);
+		if (!mob.level().isClientSide()) {
+			ItemStack selectedItem = this.getSelected();
+			this.mob.setItemInHand(InteractionHand.MAIN_HAND, selectedItem);
+		}
 	}
 
 

@@ -31,43 +31,46 @@ public class NpcInventoryExchangeContainer extends AbstractContainerMenu {
 		this.character = character;
 		charInventory.startOpen(inventory.player);
 		this.isDebug = isDebug;
+		
+		int x = 22;
+		int y = 0;
 
 		// player inventory
 		Player player = inventory.player;
 		
-		for (Slot slot : ContainerMenuUtil.armorSlots(inventory, player, -28, 88, playerSlots)) {
+		for (Slot slot : ContainerMenuUtil.armorSlots(inventory, player, x + 18, y + 100, playerSlots)) {
 			this.addSlot(slot);
 		}
 
 		EntityClothesInventory playerClothes = player.getData(ModDataAttachmentTypes.HUMANOID_CLOTHES.get());
-		for (Slot slot : ContainerMenuUtil.clothesSlots(playerClothes, player, -46, 88, playerSlots)) {
+		for (Slot slot : ContainerMenuUtil.clothesSlots(playerClothes, player, x, y + 100, playerSlots)) {
 			this.addSlot(slot);
 		}
 		
-		this.addSlot(ContainerMenuUtil.offhandSlot(inventory, player, -10, 142, playerSlots));
+		this.addSlot(ContainerMenuUtil.offhandSlot(inventory, player, x + 36, y + 154, playerSlots));
 		
-		for (Slot slot : ContainerMenuUtil.inventorySlots(inventory, 12, 84, playerSlots)) {
+		for (Slot slot : ContainerMenuUtil.inventorySlots(inventory, x + 58, y + 96, playerSlots)) {
 			this.addSlot(slot);
 		}
 		
 		// npc inventory
-		for (Slot slot : ContainerMenuUtil.armorSlots(charInventory, character, -28, -12, charSlots)) {
+		for (Slot slot : ContainerMenuUtil.armorSlots(charInventory, character, x + 18, y, charSlots)) {
 			this.addSlot(slot);
 		}
 
 		EntityClothesInventory npcClothes = character.getData(ModDataAttachmentTypes.HUMANOID_CLOTHES.get());
-		for (Slot slot : ContainerMenuUtil.clothesSlots(npcClothes, character, -46, -12, charSlots)) {
+		for (Slot slot : ContainerMenuUtil.clothesSlots(npcClothes, character, x, y, charSlots)) {
 			this.addSlot(slot);
 		}
 		
-		this.addSlot(ContainerMenuUtil.offhandSlot(charInventory, character, -10, 42, charSlots));
+		this.addSlot(ContainerMenuUtil.offhandSlot(charInventory, character, x + 36, y + 54, charSlots));
 
-		for (Slot slot : ContainerMenuUtil.inventorySlots(charInventory, 8, -16, charSlots)) {
+		for (Slot slot : ContainerMenuUtil.inventorySlots(charInventory, x + 58, y - 4, charSlots)) {
 			this.addSlot(slot);
 		}
 		
 		if (isDebug) {
-			this.addSlot(new StandAsDiscSlot(character, -10, -12));
+			this.addSlot(new StandAsDiscSlot(character, x + 36, y));
 		}
 	}
 	

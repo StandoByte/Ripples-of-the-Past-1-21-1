@@ -1,7 +1,7 @@
 package com.github.standobyte.jojo.adventure.npc.client;
 
 import com.github.standobyte.jojo.adventure.npc.NpcInventoryExchangeContainer;
-import com.github.standobyte.jojo.adventure.npc.debug.NpcDebugSettingsScreen;
+import com.github.standobyte.jojo.adventure.npc.debug.screen.NpcDebugSettingsScreen;
 
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
