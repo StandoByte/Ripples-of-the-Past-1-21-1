@@ -35,6 +35,7 @@ import com.github.standobyte.jojo.client.util.functions.ShortenText;
 import com.github.standobyte.jojo.core.JojoMod;
 import com.github.standobyte.jojo.powersystem.Power;
 import com.github.standobyte.jojo.powersystem.PowerClass;
+import com.github.standobyte.jojo.powersystem.PowerType;
 import com.github.standobyte.jojo.powersystem.ability.Ability;
 import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities.AbilityConditionCheck;
 import com.github.standobyte.jojo.powersystem.ability.controls.InputMethod;
@@ -359,6 +360,8 @@ public class PowerHudControlsElement extends HudElement {
 			hotbarUI.keybindWidth = maxHotbarKeybindWidth;
 		}
 
+		int width = 0;
+		int height = 0;
 		int y = 0;
 		for (BindUI bind : this.binds) {
 			bind.y = y;
@@ -367,6 +370,7 @@ public class PowerHudControlsElement extends HudElement {
 					this.getY() + y, 
 					bind.abilities.size() * SLOT_WIDTH + 2, SLOT_HEIGHT + 2)));
 			y += SLOT_HEIGHT + 2;
+			width = Math.max(width, bind.width);
 		}
 		for (HotbarUILine hotbar : this.hotbars) {
 			y += 8;
@@ -385,7 +389,11 @@ public class PowerHudControlsElement extends HudElement {
 			if (hotbar.isSelectingAbility || hotbar.switchHint != null) {
 				y += font.lineHeight + 2;
 			}
+			width = Math.max(width, hotbar.width);
 		}
+		height = y;
+		
+		rectangle = new ScreenRectangle(rectangle.position(), width, height);
 	}
 
 
@@ -694,6 +702,20 @@ public class PowerHudControlsElement extends HudElement {
 			};
 			return Component.translatable(key, keybind.getKey().getDisplayName());
 		}
+	}
+	
+	
+	public static boolean controlsHaveTypeAndAbility(PowerClass<?> powerClass, @Nullable PowerType specificPowerType) {
+		Power<?> power = ClientPowerCache.getPower(powerClass);
+		if (power != null) {
+			PowerType powerType = power.getPowerType();
+			if (powerType != null && (specificPowerType == null || powerType == specificPowerType)) {
+				AbilityControlScheme controlScheme = InputHandler.getInstance().getActiveControlScheme();
+				return controlScheme != null && controlScheme.hasAbility(ability -> ability.powerClass() == powerClass);
+			}
+		}
+		
+		return false;
 	}
 
 }
