@@ -369,6 +369,7 @@ public class StandSkinsLoader implements PreparableReloadListener, AutoCloseable
 				language = new ClientLanguage(Map.copyOf(translations), defaultRightToLeft, Map.copyOf(componentMap));
 			}
 		}
+		
 		public StandSkin makeSkin() {
 			StandSkin skin = new StandSkin(skinId, standId, uiColor, storyPart);
 			if (models != null) skin.withModels(models);
