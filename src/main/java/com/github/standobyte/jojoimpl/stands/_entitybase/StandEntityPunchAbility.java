@@ -184,7 +184,6 @@ public class StandEntityPunchAbility extends StandEntityAbility {
 		protected boolean hitBlock(ActionTarget target, Level level, StandEntity stand) {
 			BlockPos blockPos = target.getBlockPos();
 			BlockState blockState = level.getBlockState(blockPos);
-			
 			if (JojoModUtil.canEntityDestroy(level, blockPos, blockState, stand)) {
 				double standStrength = stand.getAttackDamage();
 				float blockDamage = (float) standStrength * StandStatFormulas.getBlockMiningEfficiency(standStrength) * 0.05f;
@@ -229,9 +228,10 @@ public class StandEntityPunchAbility extends StandEntityAbility {
 						}
 					}
 				}
+				return true;
 			}
 			
-			return true;
+			return false;
 		}
 		protected static record BlockPosState(BlockPos blockPos, BlockState blockState, int manhattanDist) {}
 		
