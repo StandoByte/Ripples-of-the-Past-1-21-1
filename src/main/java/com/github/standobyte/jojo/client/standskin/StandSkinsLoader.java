@@ -369,6 +369,7 @@ public class StandSkinsLoader implements PreparableReloadListener, AutoCloseable
 				language = new ClientLanguage(Map.copyOf(translations), defaultRightToLeft, Map.copyOf(componentMap));
 			}
 		}
+		
 		public StandSkin makeSkin() {
 			StandSkin skin = new StandSkin(skinId, standId, uiColor, storyPart);
 			if (models != null) skin.withModels(models);
@@ -417,7 +418,7 @@ public class StandSkinsLoader implements PreparableReloadListener, AutoCloseable
 	private void loadResource(List<Resource> resource, SkinResPath resPath, 
 			StandSkinResourceBuilder builder, Logger logger, ResourceLocation fullFilePath, 
 			Preps resourcePreps, ResourceManager resourceManager) {
-		for (ModelFileFormatPath format : RotpGeckoModelLoader.PATHS) {
+		for (ModelFileFormatPath format : RotpGeckoModelLoader.STAND_SKIN_PATHS) {
 			if (resPath.assetPathWDirAndExtension.startsWith(format.directory()) /* is in the correct directory */
 					&& resPath.assetPathWDirAndExtension.endsWith(format.extension()) /* has the correct extension */ ) {
 				readModel(resource, builder, resPath.assetNamespace, 
