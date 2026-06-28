@@ -11,6 +11,7 @@ import com.github.standobyte.jojo.entityattachment.syncheddata.SyncedDataHolderE
 import com.github.standobyte.jojo.init.ModEntityDataSerializers;
 import com.github.standobyte.jojo.init.ModParticles;
 import com.github.standobyte.jojo.init.ModSoundEvents;
+import com.github.standobyte.jojo.init.ModStatusEffects;
 import com.github.standobyte.jojo.powersystem.entityaction.ActionPhase;
 import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInstance;
 import com.github.standobyte.jojo.powersystem.standpower.StandInstance;
@@ -23,6 +24,7 @@ import com.github.standobyte.jojo.subsystems.target.AimingEntity;
 import com.github.standobyte.jojo.subsystems.target.TargetHitPart;
 import com.github.standobyte.jojo.util.functions.MathUtil;
 import com.github.standobyte.jojo.util.functions.NBTUtil;
+import com.github.standobyte.jojo.util.functions.StatusEffectUtil;
 import com.github.standobyte.jojo.util.objects_java.TickDeltaCounter;
 
 import net.minecraft.nbt.CompoundTag;
@@ -82,15 +84,14 @@ public class CrazyDMishealingPunchEffect extends StandEffectInstance implements 
 	@Override
 	protected void tick() {
 		if (!level.isClientSide()) {
-			if (standAction == null || 
-					getTargetLiving() == null && standAction.isOver()) {
+			LivingEntity target = getTargetLiving();
+			if (standAction == null || target == null && standAction.isOver()) {
 				remove();
 				return;
 			}
 			
 			if (healTimer > 0) {
 				healTimer--;
-				LivingEntity target = getTargetLiving();
 				if (target != null && target.isAlive()) {
 					if (healPerTick > 0) {
 						target.setHealth(target.getHealth() + healPerTick);
@@ -101,8 +102,20 @@ public class CrazyDMishealingPunchEffect extends StandEffectInstance implements 
 				}
 			}
 			else if (healTimer == 0) {
-				TargetHitPart hitPart = synchedData.get(HIT_BODY_PART);
-				// TODO give mishealed status effect
+				if (target != null && target.isAlive()) {
+					TargetHitPart hitPart = synchedData.get(HIT_BODY_PART);
+					switch (hitPart) {
+						case HEAD -> {
+							StatusEffectUtil.give(target, ModStatusEffects.MISHEALED_FACE, 200, 0);
+						}
+						case TORSO_ARMS -> {
+							StatusEffectUtil.give(target, ModStatusEffects.MISHEALED_ARMS, 200, 0);							
+						}
+						case LEGS -> {
+							StatusEffectUtil.give(target, ModStatusEffects.MISHEALED_LEGS, 200, 0);
+						}
+					}
+				}
 				
 				remove();
 			}
@@ -196,7 +209,7 @@ public class CrazyDMishealingPunchEffect extends StandEffectInstance implements 
 			}
 
 			// particles on Crazy Diamond's fist
-			if (standAction != null && standAction.getPhase() != ActionPhase.RECOVERY) {
+			if (standAction != null && !standAction.isOver() && standAction.getPhase() != ActionPhase.RECOVERY) {
 				StandEntity standEntity = StandUtil.getSummonedStand(getUserPower());
 				if (standEntity != null) {
 					double scaleX = 0.25;

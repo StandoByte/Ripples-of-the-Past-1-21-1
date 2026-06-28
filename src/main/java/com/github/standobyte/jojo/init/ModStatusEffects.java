@@ -6,6 +6,7 @@ import java.util.Set;
 import org.jetbrains.annotations.ApiStatus;
 
 import com.github.standobyte.jojo.core.JojoMod;
+import com.github.standobyte.jojo.customobjects.StatusEffectModified;
 import com.github.standobyte.jojo.mechanics.BleedingEffect;
 import com.github.standobyte.jojo.mechanics.resolve.ResolveModeEffect;
 import com.github.standobyte.jojo.mechanics.standmeteorite.StandVirusEffect;
@@ -42,6 +43,15 @@ public class ModStatusEffects {
 
 	public static final DeferredHolder<MobEffect, StandVirusEffect> STAND_VIRUS = STATUS_EFFECTS.register("stand_virus",
 			id -> new StandVirusEffect(MobEffectCategory.HARMFUL, 0xC10019));
+
+	public static final DeferredHolder<MobEffect, StatusEffectModified> MISHEALED_FACE = STATUS_EFFECTS.register("mishealed_face",
+			id -> new StatusEffectModified(MobEffectCategory.HARMFUL).setUncurable().disableCreeperLinger());
+
+	public static final DeferredHolder<MobEffect, StatusEffectModified> MISHEALED_ARMS = STATUS_EFFECTS.register("mishealed_arms",
+			id -> new StatusEffectModified(MobEffectCategory.HARMFUL).setUncurable().disableCreeperLinger());
+
+	public static final DeferredHolder<MobEffect, StatusEffectModified> MISHEALED_LEGS = STATUS_EFFECTS.register("mishealed_legs",
+			id -> new StatusEffectModified(MobEffectCategory.HARMFUL).setUncurable().disableCreeperLinger());
 	
 
 	@SubscribeEvent

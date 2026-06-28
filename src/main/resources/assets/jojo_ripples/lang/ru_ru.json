@@ -638,6 +638,10 @@
   "jojo.message.action_condition.full_health": "Вы не ранены",
   "jojo.message.action_condition.item_hard_material": "Вам нужно держать блок из твёрдого материала",
   
+  "effect.jojo_ripples.mishealed_face": "\"Восстановленное\" лицо",
+  "effect.jojo_ripples.mishealed_arms": "\"Восстановленные\" руки",
+  "effect.jojo_ripples.mishealed_legs": "\"Восстановленные\" ноги",
+  
   
   "jojo_ripples.subtitle.life_created": "Жизнь создана",
   "jojo_ripples.subtitle.life_reverted": "Жизнь обращена назад",

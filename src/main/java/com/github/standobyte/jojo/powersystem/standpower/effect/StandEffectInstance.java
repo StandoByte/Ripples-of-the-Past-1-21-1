@@ -143,9 +143,9 @@ public abstract class StandEffectInstance extends EntityCustomEffect {
 			}
 		}
 		
-		if (standAction != null && standAction.isOver()) {
-			standAction = null;
-		}
+		//if (standAction != null && standAction.isOver()) {
+		//	standAction = null;
+		//}
 		
 		super.onTick();
 	}
