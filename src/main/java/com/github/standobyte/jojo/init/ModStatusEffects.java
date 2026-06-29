@@ -10,6 +10,7 @@ import com.github.standobyte.jojo.customobjects.StatusEffectModified;
 import com.github.standobyte.jojo.mechanics.BleedingEffect;
 import com.github.standobyte.jojo.mechanics.resolve.ResolveModeEffect;
 import com.github.standobyte.jojo.mechanics.standmeteorite.StandVirusEffect;
+import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDMishealingPunchInput;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -44,14 +45,16 @@ public class ModStatusEffects {
 	public static final DeferredHolder<MobEffect, StandVirusEffect> STAND_VIRUS = STATUS_EFFECTS.register("stand_virus",
 			id -> new StandVirusEffect(MobEffectCategory.HARMFUL, 0xC10019));
 
-	public static final DeferredHolder<MobEffect, StatusEffectModified> MISHEALED_FACE = STATUS_EFFECTS.register("mishealed_face",
+	public static final DeferredHolder<MobEffect, MobEffect> MISHEALED_FACE = STATUS_EFFECTS.register("mishealed_face",
 			id -> new StatusEffectModified(MobEffectCategory.HARMFUL).setUncurable().disableCreeperLinger());
 
-	public static final DeferredHolder<MobEffect, StatusEffectModified> MISHEALED_ARMS = STATUS_EFFECTS.register("mishealed_arms",
-			id -> new StatusEffectModified(MobEffectCategory.HARMFUL).setUncurable().disableCreeperLinger());
+	public static final DeferredHolder<MobEffect, MobEffect> MISHEALED_ARMS = STATUS_EFFECTS.register("mishealed_arms",
+			id -> CrazyDMishealingPunchInput.addMishealedArmsModifier(
+					new StatusEffectModified(MobEffectCategory.HARMFUL).setUncurable().disableCreeperLinger()));
 
-	public static final DeferredHolder<MobEffect, StatusEffectModified> MISHEALED_LEGS = STATUS_EFFECTS.register("mishealed_legs",
-			id -> new StatusEffectModified(MobEffectCategory.HARMFUL).setUncurable().disableCreeperLinger());
+	public static final DeferredHolder<MobEffect, MobEffect> MISHEALED_LEGS = STATUS_EFFECTS.register("mishealed_legs",
+			id -> CrazyDMishealingPunchInput.addMishealedLegsModifier(
+					new StatusEffectModified(MobEffectCategory.HARMFUL).setUncurable().disableCreeperLinger()));
 	
 
 	@SubscribeEvent

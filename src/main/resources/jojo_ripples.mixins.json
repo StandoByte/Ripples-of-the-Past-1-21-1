@@ -70,6 +70,7 @@
 	"KnockbackEntityCollision",
 	"ProjectileHighSpeedSync",
 	"attributes.EntityMixin",
+	"attributes.LivingEntityMixin",
 	
 	"standskin.ComponentSerializationMixin",
 	

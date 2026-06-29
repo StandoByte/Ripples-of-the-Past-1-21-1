@@ -1,5 +1,7 @@
 package com.github.standobyte.jojoimpl.stands.crazydiamond;
 
+import com.github.standobyte.jojo.core.JojoMod;
+import com.github.standobyte.jojo.init.ModEntityAttributes;
 import com.github.standobyte.jojo.init.power.ModStandAbilities;
 import com.github.standobyte.jojo.powersystem.Power;
 import com.github.standobyte.jojo.powersystem.PowerClass;
@@ -14,7 +16,10 @@ import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
 import com.github.standobyte.jojoimpl.stands._entitybase.StandEntityHeavyPunchAbility.StandEntityHeavyPunch;
 
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 
 public class CrazyDMishealingPunchInput extends Ability {
@@ -59,5 +64,28 @@ public class CrazyDMishealingPunchInput extends Ability {
 			}
 		}
 	}
+	
+	
+	// Stuff for the status effects
+	
+	public static MobEffect addMishealedArmsModifier(MobEffect effectBeingInitialized) {
+		return effectBeingInitialized
+				.addAttributeModifier(Attributes.ATTACK_DAMAGE, JojoMod.resLoc("effect.mishealed_arms"), 
+						-0.4F, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+	}
+	
+	public static MobEffect addMishealedLegsModifier(MobEffect effectBeingInitialized) {
+		return effectBeingInitialized
+				.addAttributeModifier(Attributes.MOVEMENT_SPEED, JojoMod.resLoc("effect.mishealed_legs"), 
+						-0.4F, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
+				.addAttributeModifier(ModEntityAttributes.CAN_SPRINT, JojoMod.resLoc("effect.mishealed_legs"), 
+						-1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+	}
+
+
+//	@EventBusSubscriber(modid = JojoMod.MOD_ID)
+//	public static class EventHandler {
+//		
+//	}
 
 }

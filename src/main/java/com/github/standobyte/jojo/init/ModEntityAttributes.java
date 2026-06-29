@@ -8,6 +8,7 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.RangedAttribute;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.BooleanAttribute;
 import net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -43,6 +44,9 @@ public class ModEntityAttributes {
 	// TODO stamina regen attribute
 
 
+	public static final Holder<Attribute> CAN_SPRINT = ATTRIBUTES.register("can_sprint", 
+			() -> new BooleanAttribute("attribute.name.jojo_ripples.can_sprint", true).setSyncable(true));
+
 	public static final Holder<Attribute> SUN_BURN_DAMAGE = ATTRIBUTES.register("sun_burn_damage", 
 			() -> new RangedAttribute("attribute.name.jojo_ripples.sun_burn_damage", 0, 0, 1024));
 	
@@ -56,6 +60,8 @@ public class ModEntityAttributes {
 			if (!event.has(entityType, STAND_MAX_RANGE)) event.add(entityType, STAND_MAX_RANGE);
 			if (!event.has(entityType, STAND_DURABILITY)) event.add(entityType, STAND_DURABILITY);
 			if (!event.has(entityType, STAND_PRECISION)) event.add(entityType, STAND_PRECISION);
+
+			if (!event.has(entityType, CAN_SPRINT)) event.add(entityType, CAN_SPRINT);
 		}
 	}
 }
