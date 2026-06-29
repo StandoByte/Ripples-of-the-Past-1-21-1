@@ -172,9 +172,9 @@ public class MovesetBuilder {
 	
 	public MovesetBuilder addHumanoidStandSkills() {
 		return this
+		.addSkill(StandUnlockableSkill.startingAbility("ledge_grab").setNotYetImplemented())
 		.addSkill(StandUnlockableSkill.startingAbility("guard").setNotYetImplemented())
-		.addSkill(StandUnlockableSkill.startingAbility("manual_control"))
-		.addSkill(StandUnlockableSkill.startingAbility("ledge_grab").setNotYetImplemented());
+		.addSkill(StandUnlockableSkill.startingAbility("manual_control"));
 	}
 	
 	protected void postInitControls() {
