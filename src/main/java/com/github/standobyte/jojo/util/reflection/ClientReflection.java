@@ -1,6 +1,7 @@
 package com.github.standobyte.jojo.util.reflection;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Map;
 import java.util.SequencedMap;
@@ -8,6 +9,7 @@ import java.util.SequencedMap;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.particle.ParticleEngine;
@@ -58,5 +60,16 @@ public final class ClientReflection {
 	private static final Field PARTICLE_ENGINE_SPRITE_SETS = ObfuscationReflectionHelper.findField(ParticleEngine.class, "spriteSets");
 	public static Map<ResourceLocation, ? extends SpriteSet> getSpriteSets(ParticleEngine particleEngine) {
 		return ReflectionUtil.getFieldValue(PARTICLE_ENGINE_SPRITE_SETS, particleEngine);
+	}
+	
+
+	private static final Method MINECRAFT_START_ATTACK = ObfuscationReflectionHelper.findMethod(Minecraft.class, "startAttack");
+	public static void startAttack() {
+		ReflectionUtil.invokeMethod(MINECRAFT_START_ATTACK, Minecraft.getInstance());
+	}
+
+	private static final Method MINECRAFT_START_USE_ITEM = ObfuscationReflectionHelper.findMethod(Minecraft.class, "startUseItem");
+	public static void startUseItem() {
+		ReflectionUtil.invokeMethod(MINECRAFT_START_USE_ITEM, Minecraft.getInstance());
 	}
 }
