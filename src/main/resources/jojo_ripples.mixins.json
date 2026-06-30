@@ -63,6 +63,7 @@
     "stand.crazyd.OnRecipeUpdate",
     "stand.crazyd.BrokenFacePathNavigationMixin",
     "stand.crazyd.BrokenFaceLookControlMixin",
+    "stand.crazyd.BrokenArmsMeleeAttackMixin",
     "stand.crazyd.LivingEntityMixin",
     "stand.theworld.timestop.EntityMixin",
     "stand.theworld.timestop.ServerPlayerMixin",

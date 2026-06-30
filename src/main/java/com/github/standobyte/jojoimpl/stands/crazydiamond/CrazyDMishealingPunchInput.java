@@ -78,6 +78,8 @@ public class CrazyDMishealingPunchInput extends Ability {
 		}
 	}
 	
+	public static final int ARMS_ACTION_DELAY = 5;
+	
 	
 	// Stuff for the status effects
 	
@@ -168,7 +170,7 @@ public class CrazyDMishealingPunchInput extends Ability {
 				int mouseButton = event.isAttack() ? 0 : event.isUseItem() ? 1 : -1;
 				if (mouseButton >= 0) {
 					if (!isDelayedClick) {
-						queue.add(new ClickDelay(5, mouseButton));
+						queue.add(new ClickDelay(ARMS_ACTION_DELAY, mouseButton));
 						event.setCanceled(true);
 					}
 					else {
