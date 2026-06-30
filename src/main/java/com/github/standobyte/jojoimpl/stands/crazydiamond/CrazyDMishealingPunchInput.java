@@ -30,6 +30,7 @@ import net.minecraft.world.level.Level;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.CalculatePlayerTurnEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent.InteractionKeyMappingTriggered;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
@@ -115,6 +116,18 @@ public class CrazyDMishealingPunchInput extends Ability {
 
 	@EventBusSubscriber(modid = JojoMod.MOD_ID, value = Dist.CLIENT)
 	public static class ClientEventHandler {
+		
+		@SubscribeEvent
+		public static void lowerMouseSensitivity(CalculatePlayerTurnEvent event) {
+			LivingEntity entity = ClientProxy.getClientPlayer();
+			if (entity.hasEffect(ModStatusEffects.MISHEALED_FACE)) {
+				// -1/3 - full stop; the value is from -1/6 to 1/6 (0 on default settings)
+				event.setMouseSensitivity(1.0 / 6 + (event.getMouseSensitivity() - 1) / 3);
+			}
+		}
+		
+		
+		
 		static Queue<ClickDelay> queue = new ArrayDeque<>();
 		
 		static class ClickDelay {
