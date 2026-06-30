@@ -110,7 +110,7 @@ public class CrazyDMishealingPunchInput extends Ability {
 		@SubscribeEvent
 		public static void slowerItemUsage(LivingEntityUseItemEvent.Tick event) {
 			LivingEntity entity = event.getEntity();
-			if (entity.hasEffect(ModStatusEffects.MISHEALED_ARMS) && entity.tickCount % 2 == 0) {
+			if (entity.hasEffect(ModStatusEffects.MISHEALED_ARMS) && entity.tickCount % 3 <= 1) {
 				event.setDuration(event.getDuration() + 1);
 			}
 		}
