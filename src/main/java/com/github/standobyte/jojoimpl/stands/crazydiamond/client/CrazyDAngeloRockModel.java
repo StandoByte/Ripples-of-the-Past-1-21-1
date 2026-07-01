@@ -9,7 +9,9 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
+import com.github.standobyte.jojo.client.entityrender._ModelPart$Cube;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDAngeloRockEntity;
+import com.github.standobyte.v1_21_4_stuff.missingmethods._ModelPart$Polygon;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
@@ -34,18 +36,37 @@ public class CrazyDAngeloRockModel extends EntityModel<CrazyDAngeloRockEntity> {
 		allCubesByParts = new IdentityHashMap<>();
 		allCubes = new ArrayList<>(upperHalf.cubes.size() + lowerHalf.cubes.size());
 		visibleCubes = new HashSet<>();
-		addCubesFrom(upperHalf);
-		addCubesFrom(lowerHalf);
+		processRockCubes(upperHalf);
+		processRockCubes(lowerHalf);
 		Random random = new Random();
 		Collections.shuffle(allCubes, random);
 	}
 
-	private void addCubesFrom(ModelPart modelPart) {
-		makeCubeListMutable(modelPart);
+	private void processRockCubes(ModelPart modelPart) {
+		var originalCubes = modelPart.cubes;
+		modelPart.cubes = new ArrayList<>(modelPart.cubes.size()); // needs to specifically be a mutable list as well
+		/* remap the UV from the 64x64 texture size 
+		 * (the Blockbench project used 4x4 stitched stone block textures to see how the model looks(
+		 * to 16x16, which is the actual block texture size in the game
+		 */
+		for (ModelPart.Cube cube : originalCubes) {
+			ModelPart.Polygon[] quads = new ModelPart.Polygon[cube.polygons.length];
+			for (int i = 0; i < quads.length; i++) {
+				ModelPart.Polygon originalQuad = cube.polygons[i];
+				ModelPart.Vertex[] vertices = new ModelPart.Vertex[originalQuad.vertices.length];
+				for (int j = 0; j < vertices.length; j++) {
+					ModelPart.Vertex originalVertex = originalQuad.vertices[j];
+					vertices[j] = new ModelPart.Vertex(originalVertex.pos, originalVertex.u * 4, originalVertex.v * 4);
+				}
+				quads[i] = _ModelPart$Polygon.create(vertices, originalQuad.normal);
+			}
+			modelPart.cubes.add(_ModelPart$Cube.fromPolygons(quads));
+		}
+		
 		allCubesByParts.put(modelPart, new ArrayList<>(modelPart.cubes));
 		allCubes.addAll(modelPart.cubes);
 		for (ModelPart child : modelPart.children.values()) {
-			addCubesFrom(child);
+			processRockCubes(child);
 		}
 	}
 
@@ -94,11 +115,6 @@ public class CrazyDAngeloRockModel extends EntityModel<CrazyDAngeloRockEntity> {
 			shadow.render(poseStack, buffer, packedLight, packedOverlay, color);
 		}
 		poseStack.popPose();
-	}
-	
-	
-	public static void makeCubeListMutable(ModelPart modelPart) {
-		modelPart.cubes = new ArrayList<>(modelPart.cubes);
 	}
 
 }
