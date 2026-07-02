@@ -619,8 +619,8 @@
   "jojo_ripples.skill.create_wall.controls": "Ctrl + Restore terrain",
   "jojo_ripples.ability.create_wall": "Create wall",
   
-  "jojo_ripples.skill.fuse_with_rock": "Fuse with terrain",
-  "jojo_ripples.skill.fuse_with_rock.desc": "After punching a target with a finisher punch, if the impact from knockback breaks full blocks, and the target is low on health, fuse the blocks with the target to turn them into a hideous structure resembling a face. It can be broken with a fitting tool.",
+  "jojo_ripples.skill.fuse_with_rock": "Fuse with rock",
+  "jojo_ripples.skill.fuse_with_rock.desc": "If the impact from the finisher's knockback breaks stone blocks, Crazy Diamond will try to fuse them together with the target. If they die, they turn into a hideous rock structure resembling a face, which can be broken with a pickaxe.\n§7§oThis ability only works with Stand block destruction enabled.",
   "jojo_ripples.skill.fuse_with_rock.controls": "Finisher Punch + Restore terrain",
   "jojo_ripples.ability.fuse_with_rock": "Fuse with rock",
   
