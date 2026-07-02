@@ -66,6 +66,7 @@ public class CrazyDAngeloRockEntity extends Entity implements IEntityWithComplex
 	protected static final EntityDataAccessor<Optional<BlockPos>> DATA_ATTACH_POS_ID = SynchedEntityData.defineId(CrazyDAngeloRockEntity.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
 	protected static final EntityDataAccessor<Boolean> CREATION_COMPLETE = SynchedEntityData.defineId(CrazyDAngeloRockEntity.class, EntityDataSerializers.BOOLEAN);
 	protected static final EntityDataAccessor<Float> DAMAGE = SynchedEntityData.defineId(CrazyDAngeloRockEntity.class, EntityDataSerializers.FLOAT);
+	public static final float MAX_DAMAGE = 40;
 	private static final int CREATION_ANIM_LEN = 40;
 	private int creationAnimTicks;
 	private Map<BlockPos, PrevBlockInfo> angeloRockBlocks = new HashMap<>();
@@ -235,7 +236,7 @@ public class CrazyDAngeloRockEntity extends Entity implements IEntityWithComplex
 	}
 
 	private boolean isBroken() {
-		return entityData.get(DAMAGE) >= 40;
+		return entityData.get(DAMAGE) >= MAX_DAMAGE;
 	}
 
 	private DamageSource lastAttack;
@@ -301,7 +302,7 @@ public class CrazyDAngeloRockEntity extends Entity implements IEntityWithComplex
 	}
 
 	public float getDamageRatio() {
-		return entityData.get(DAMAGE) / (20 * angeloRockBlocks.size());
+		return entityData.get(DAMAGE) / MAX_DAMAGE;
 	}
 
 

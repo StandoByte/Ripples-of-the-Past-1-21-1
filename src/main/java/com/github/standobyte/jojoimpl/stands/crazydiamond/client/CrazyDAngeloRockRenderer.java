@@ -13,10 +13,23 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class CrazyDAngeloRockRenderer extends SimpleEntityRenderer<CrazyDAngeloRockEntity, CrazyDAngeloRockModel> {
 	public static final ResourceLocation TEXTURE = ResourceLocation.withDefaultNamespace("textures/block/stone.png");
+	public static final ResourceLocation[] CRACKS_TEXTURE = new ResourceLocation[] {
+			ResourceLocation.withDefaultNamespace("textures/block/destroy_stage_0.png"),
+			ResourceLocation.withDefaultNamespace("textures/block/destroy_stage_1.png"),
+			ResourceLocation.withDefaultNamespace("textures/block/destroy_stage_2.png"),
+			ResourceLocation.withDefaultNamespace("textures/block/destroy_stage_3.png"),
+			ResourceLocation.withDefaultNamespace("textures/block/destroy_stage_4.png"),
+			ResourceLocation.withDefaultNamespace("textures/block/destroy_stage_5.png"),
+			ResourceLocation.withDefaultNamespace("textures/block/destroy_stage_6.png"),
+			ResourceLocation.withDefaultNamespace("textures/block/destroy_stage_7.png"),
+			ResourceLocation.withDefaultNamespace("textures/block/destroy_stage_8.png"),
+			ResourceLocation.withDefaultNamespace("textures/block/destroy_stage_9.png")
+	};
 	private final TextureFromStandSkin shadowTexture;
 
 	public CrazyDAngeloRockRenderer(EntityRendererProvider.Context renderManager) {
@@ -62,5 +75,13 @@ public class CrazyDAngeloRockRenderer extends SimpleEntityRenderer<CrazyDAngeloR
 		VertexConsumer vertexBuilder = buffer.getBuffer(model.renderType(texture));
 		model.setCreationAnim(entity, entity.getCreationAnimProgress(partialTick));
 		model.renderToBuffer(poseStack, vertexBuilder, packedLight, OverlayTexture.NO_OVERLAY, BlitFloat.NO_TINT);
+		
+		float damageRatio = entity.getDamageRatio();
+		if (damageRatio > 0) {
+			int texIndex = Mth.clamp((int) (damageRatio * CRACKS_TEXTURE.length), 0, CRACKS_TEXTURE.length - 1);
+			ResourceLocation cracksTex = CRACKS_TEXTURE[texIndex];
+			VertexConsumer vertexBuilder2 = buffer.getBuffer(RenderType.entityTranslucent(cracksTex));
+			model.renderToBuffer(poseStack, vertexBuilder2, packedLight, OverlayTexture.NO_OVERLAY, BlitFloat.NO_TINT);
+		}
 	}
 }
