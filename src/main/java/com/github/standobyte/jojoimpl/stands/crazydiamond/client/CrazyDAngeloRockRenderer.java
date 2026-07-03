@@ -74,14 +74,17 @@ public class CrazyDAngeloRockRenderer extends SimpleEntityRenderer<CrazyDAngeloR
 		if (texture == null) texture = TEXTURE;
 		VertexConsumer vertexBuilder = buffer.getBuffer(model.renderType(texture));
 		model.setCreationAnim(entity, entity.getCreationAnimProgress(partialTick));
+		model.renderShadow = true;
 		model.renderToBuffer(poseStack, vertexBuilder, packedLight, OverlayTexture.NO_OVERLAY, BlitFloat.NO_TINT);
 		
 		float damageRatio = entity.getDamageRatio();
 		if (damageRatio > 0) {
 			int texIndex = Mth.clamp((int) (damageRatio * CRACKS_TEXTURE.length), 0, CRACKS_TEXTURE.length - 1);
 			ResourceLocation cracksTex = CRACKS_TEXTURE[texIndex];
-			VertexConsumer vertexBuilder2 = buffer.getBuffer(RenderType.entityTranslucent(cracksTex));
+			VertexConsumer vertexBuilder2 = buffer.getBuffer(RenderType.crumbling(cracksTex));
+			model.renderShadow = false;
 			model.renderToBuffer(poseStack, vertexBuilder2, packedLight, OverlayTexture.NO_OVERLAY, BlitFloat.NO_TINT);
+			model.renderShadow = true;
 		}
 	}
 }

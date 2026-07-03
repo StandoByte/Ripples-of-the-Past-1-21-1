@@ -27,6 +27,7 @@ public class CrazyDAngeloRockModel extends EntityModel<CrazyDAngeloRockEntity> {
 	private final List<ModelPart.Cube> allCubes;
 	private float progress;
 	private final Set<ModelPart.Cube> visibleCubes;
+	public boolean renderShadow = true;
 
 	public CrazyDAngeloRockModel(ModelPart root) {
 		upperHalf = root.getChild("upperHalf");
@@ -111,7 +112,7 @@ public class CrazyDAngeloRockModel extends EntityModel<CrazyDAngeloRockEntity> {
 		poseStack.translate(0, -0.6, 0);
 		upperHalf.render(poseStack, buffer, packedLight, packedOverlay, color);
 		lowerHalf.render(poseStack, buffer, packedLight, packedOverlay, color);
-		if (shadow != null) {
+		if (renderShadow && shadow != null) {
 			shadow.render(poseStack, buffer, packedLight, packedOverlay, color);
 		}
 		poseStack.popPose();
