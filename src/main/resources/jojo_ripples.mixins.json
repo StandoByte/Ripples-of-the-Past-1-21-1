@@ -65,6 +65,7 @@
     "stand.crazyd.BrokenFaceLookControlMixin",
     "stand.crazyd.BrokenArmsMeleeAttackMixin",
     "stand.crazyd.LivingEntityMixin",
+    "stand.crazyd.AngeloRockLootMixin",
     "stand.theworld.timestop.EntityMixin",
     "stand.theworld.timestop.ServerPlayerMixin",
     "stand.theworld.timestop.LevelMixin",

@@ -53,8 +53,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 public class CrazyDAngeloRockPunchEffect extends StandEffectInstance {
-	public boolean keepMobsInside;
-	public boolean useOtherPlayersInventories;
+	public boolean keepMobsInside = true;
+	public boolean useOtherPlayersInventories = false;
 	
 	private boolean triedSummonRockEntity = false;
 	private EntityResolver.Generic<CrazyDAngeloRockEntity> angeloRockEntity = new EntityResolver.Generic<>(CrazyDAngeloRockEntity.class);

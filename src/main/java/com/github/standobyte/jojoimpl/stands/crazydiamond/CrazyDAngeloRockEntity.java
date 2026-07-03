@@ -28,6 +28,8 @@ import com.github.standobyte.jojoimpl.stands.crazydiamond.brokenblocks.PrevBlock
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -52,6 +54,9 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.PickaxeItem;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -74,7 +79,10 @@ public class CrazyDAngeloRockEntity extends Entity implements IEntityWithComplex
 	private boolean startedSound;
 	private EntityResolver angeloEntity = new EntityResolver();
 	public boolean keepMobInside;
-	/* fuck it, sure, yeah */ private Mob mob;
+	/* have to keep the entity object because otherwise the drops will not work fully correctly
+	 * with the loot table fortune thingy, LivingDropsEvent, etc.
+	 */
+	private Mob mob;
 	private boolean useMobHurtSound;
 	private TimerQueue responseSoundTimer = new TimerQueue(false);
 
@@ -170,9 +178,9 @@ public class CrazyDAngeloRockEntity extends Entity implements IEntityWithComplex
 		Level level = level();
 		if (level.isClientSide()) return false;
 
-		if ("player".equals(dmgSource.getMsgId()) && dmgSource.getEntity() instanceof LivingEntity) {
-			LivingEntity attacker = (LivingEntity) dmgSource.getEntity();
-			boolean creative = attacker instanceof Player player && player.getAbilities().instabuild;
+		if ("player".equals(dmgSource.getMsgId()) && dmgSource.getEntity() instanceof LivingEntity attacker) {
+			Player attackerPlayer = attacker instanceof Player player ? player : null;
+			boolean creative = attackerPlayer != null && attackerPlayer.getAbilities().instabuild;
 			if (creative) {
 				dropMode = DropMode.NONE;
 
@@ -209,6 +217,9 @@ public class CrazyDAngeloRockEntity extends Entity implements IEntityWithComplex
 				lastAttack = dmgSource;
 				cancelPlayerHitSound = true;
 
+				if (mob != null && attackerPlayer != null) {
+					mob.setLastHurtByPlayer(attackerPlayer);
+				}
 				entityData.set(DAMAGE, entityData.get(DAMAGE) + dmgAmount);
 				if (!creative && isBroken()) {
 					item.hurtAndBreak(1, (ServerLevel) level, 
@@ -278,10 +289,9 @@ public class CrazyDAngeloRockEntity extends Entity implements IEntityWithComplex
 
 				if (level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT) && mob != null && mob.removalReason != null && lastAttack != null) {
 					mob.setPos(getX(), getY(), getZ());
-					mobLootFortune = mob;
-					mob.lastHurtByPlayerTime = 1;
+					attackerFortune = mob.getKillCredit();
 					CommonReflection.dropAllDeathLoot(mob, (ServerLevel) level, lastAttack);
-					mobLootFortune = null;
+					attackerFortune = null;
 				}
 			}
 
@@ -307,7 +317,7 @@ public class CrazyDAngeloRockEntity extends Entity implements IEntityWithComplex
 
 
 	public static boolean cancelPlayerHitSound = false;
-	public static Mob mobLootFortune;
+	public static LivingEntity attackerFortune;
 
 
 	@Override
@@ -642,6 +652,22 @@ public class CrazyDAngeloRockEntity extends Entity implements IEntityWithComplex
 	@Override
 	public Optional<ResourceLocation> getStandSkin() {
 		return Optional.empty();
+	}
+
+
+
+	// LootingLevelEvent is kil
+	public static int changeLootingViaMixin(Holder<Enchantment> enchantment, LivingEntity entity) {
+		if (attackerFortune != null && attackerFortune == entity) {
+			Optional<Holder<Enchantment>> fortune = entity.level().registryAccess()
+					.lookup(Registries.ENCHANTMENT)
+					.flatMap(enchReg -> enchReg.get(Enchantments.FORTUNE));
+			if (fortune.isPresent()) {
+				return EnchantmentHelper.getEnchantmentLevel(fortune.get(), entity);
+			}
+		}
+		
+		return -1;
 	}
 
 }
