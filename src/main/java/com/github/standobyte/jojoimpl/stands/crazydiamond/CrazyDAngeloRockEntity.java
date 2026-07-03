@@ -470,9 +470,11 @@ public class CrazyDAngeloRockEntity extends Entity implements IEntityWithComplex
 				}
 				if (ClientGlobals.canHearStands && !this.isSilent()) {
 					if (!startedSound) {
-						level.playSound(ClientProxy.getClientPlayer(), getX(), getY(), getZ(), 
-								ModSoundEvents.CRAZY_DIAMOND_FIX_STARTED.get(), getSoundSource(), 1, 1);
+						level.playSound(ClientProxy.getClientPlayer(), getX(), getY(), getZ(), ClientsideSoundsHelper.withStandSkin(
+								ModSoundEvents.CRAZY_DIAMOND_FIX_STARTED.get(), this), 
+								getSoundSource(), 1, 1);
 						
+						// FIXME (angelo rock) loop sound doesn't seem to play
 						ClientsideSoundsHelper.playNonVanillaClassSound(new EntityStoppableSoundInstance(ClientsideSoundsHelper.withStandSkin(
 								ModSoundEvents.CRAZY_DIAMOND_FIX_LOOP.get(), this), 
 								this.getSoundSource(), 1, 1, true, this, level.random.nextLong(), 
@@ -480,8 +482,9 @@ public class CrazyDAngeloRockEntity extends Entity implements IEntityWithComplex
 						startedSound = true;
 					}
 					if (creationAnimTicks == 1) {
-						level.playSound(ClientProxy.getClientPlayer(), getX(), getY(), getZ(), 
-								ModSoundEvents.CRAZY_DIAMOND_FIX_ENDED.get(), getSoundSource(), 1, 1);
+						level.playSound(ClientProxy.getClientPlayer(), getX(), getY(), getZ(), ClientsideSoundsHelper.withStandSkin(
+								ModSoundEvents.CRAZY_DIAMOND_FIX_ENDED.get(), this), 
+								getSoundSource(), 1, 1);
 					}
 				}
 			}
