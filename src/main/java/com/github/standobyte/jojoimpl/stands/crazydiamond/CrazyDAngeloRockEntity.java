@@ -29,6 +29,8 @@ import com.github.standobyte.jojoimpl.stands.crazydiamond.brokenblocks.PrevBlock
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -262,6 +264,7 @@ public class CrazyDAngeloRockEntity extends Entity implements IEntityWithComplex
 	private void doBreakRock() {
 		Level level = level();
 		if (!level.isClientSide()) {
+			ServerLevel serverLevel = (ServerLevel) level;
 			if (!level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
 				dropMode = DropMode.NONE;
 			}
@@ -290,8 +293,20 @@ public class CrazyDAngeloRockEntity extends Entity implements IEntityWithComplex
 				if (level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT) && mob != null && mob.removalReason != null && lastAttack != null) {
 					mob.setPos(getX(), getY(), getZ());
 					attackerFortune = mob.getKillCredit();
-					CommonReflection.dropAllDeathLoot(mob, (ServerLevel) level, lastAttack);
+					CommonReflection.dropAllDeathLoot(mob, serverLevel, lastAttack);
 					attackerFortune = null;
+				}
+			}
+
+			if (angeloRockBlocks != null) {
+				for (var blockEntry : angeloRockBlocks.entrySet()) {
+					BlockPos blockPos = blockEntry.getKey();
+					BlockState block = blockEntry.getValue().state;
+					if (block != null) {
+						serverLevel.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, block),
+								blockPos.getX() + 0.5, blockPos.getY() + 0.5, blockPos.getZ() + 0.5, 
+								64, 0.25, 0.25, 0.25, 0.05);
+					}
 				}
 			}
 

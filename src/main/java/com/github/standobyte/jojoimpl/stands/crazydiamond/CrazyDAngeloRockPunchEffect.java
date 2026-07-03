@@ -16,6 +16,7 @@ import java.util.stream.Stream;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
+import com.github.standobyte.jojo.client.ClientGlobals;
 import com.github.standobyte.jojo.customobjects.DamageSourceModified;
 import com.github.standobyte.jojo.entityattachment.custom_effect.EntityCustomEffectType;
 import com.github.standobyte.jojo.mechanics.KnockbackCollisionImpact;
@@ -25,6 +26,7 @@ import com.github.standobyte.jojo.powersystem.standpower.effect.StandEffectInsta
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 import com.github.standobyte.jojo.util.functions.JojoModUtil;
 import com.github.standobyte.jojo.util.functions.NBTUtil;
+import com.github.standobyte.jojo.util.objects_java.TickDeltaCounter;
 import com.github.standobyte.jojo.util.objects_mc.EntityResolver;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDRestoreTerrainAbility.RestoreResult;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDRestoreTerrainAbility.SourceType;
@@ -492,6 +494,15 @@ public class CrazyDAngeloRockPunchEffect extends StandEffectInstance {
 						user instanceof Player ? SourceType.PLAYER_INVENTORY.from(user) : null, 
 						useOtherPlayersInventories ? SourceType.PLAYER_INVENTORY.fromAllNearby().sort() : null);
 		return itemsSource;
+	}
+
+
+	protected TickDeltaCounter clientParticlesArm = new TickDeltaCounter();
+	@Override
+	public void onFrame(float tickDelta) {
+		if (ClientGlobals.canSeeStands) {
+			CrazyDMishealingPunchEffect.addParticlesOnFist(this, tickDelta, clientParticlesArm);
+		}
 	}
 
 }
