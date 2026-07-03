@@ -257,10 +257,6 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 		public BlockPos targetPos;
 		public boolean inFixArea;
 		
-		public BlockToFix(B block) {
-			this.block = block;
-		}
-		
 		public BlockToFix(B block, BlockPos targetPos) {
 			this.block = block;
 			this.targetPos = targetPos;
@@ -329,8 +325,7 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 					else {
 						BlockPlaceCheck canPlace = blockCanBePlaced(level, targetPos, block.state);
 						if (canPlace.canPlace) {
-							blockToFix = new BlockToFix<>(block);
-							blockToFix.targetPos = targetPos;
+							blockToFix = new BlockToFix<>(block, targetPos);
 						}
 					}
 				}
@@ -339,8 +334,7 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 				if (canBeADestroyedBlock(level, block.pos)) {
 					BlockPlaceCheck canPlace = blockCanBePlaced(level, targetPos, block.state);
 					if (canPlace.canPlace) {
-						blockToFix = new BlockToFix<>(block);
-						blockToFix.targetPos = targetPos;
+						blockToFix = new BlockToFix<>(block, targetPos);
 						blockToFix.inFixArea = blockPosSelectedForRestoration(targetPos,
 								lookVec, eyePosD, center, blockRange, resolve, aimedOnly);
 					}
@@ -488,7 +482,7 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 						}
 						
 						if (placeBlockNow) {
-//							result.blocksTried.add(block.pos);
+							result.blocksTried.add(targetBlockPos);
 							if (tryPlaceBlock(level, targetBlockPos, block.state, isCreative, randomizePos, 
 									block, playerWithXp, itemsSource, result)) {
 								result.blockForStaminaCost += blockToRestore;
@@ -547,7 +541,7 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 	public static class RestoreResult {
 		public boolean isRestoring = false;
 		public float blockForStaminaCost = 0;
-//		public final Set<BlockPos> blocksTried = new HashSet<>();
+		public final Set<BlockPos> blocksTried = new HashSet<>();
 		public final Set<BlockPos> blocksFixParticles = new HashSet<>();
 		public final IntSet entitiesFixParticles = new IntArraySet();
 		public final Set<BlockPos> blocksToForget = new HashSet<>();
