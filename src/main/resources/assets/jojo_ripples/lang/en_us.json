@@ -623,6 +623,8 @@
   "jojo_ripples.skill.fuse_with_rock.desc": "If the impact from the finisher's knockback breaks stone blocks, Crazy Diamond will try to fuse them together with the target. If they die, they turn into a hideous rock structure resembling a face, which can be broken with a pickaxe.\n§7§oThis ability only works with Stand block destruction enabled.",
   "jojo_ripples.skill.fuse_with_rock.controls": "Finisher Punch + Restore terrain",
   "jojo_ripples.ability.fuse_with_rock": "Fuse with rock",
+  "jojo.message.action_condition.angelo_no_block_broken": "The knockback did not break any blocks",
+  "jojo.message.action_condition.angelo_no_stone_broken": "The impact from knockback did not break enough stone blocks",
   
   "jojo_ripples.skill.block_bullet": "Block Bullet",
   "jojo_ripples.skill.block_bullet.desc": "Crazy Diamond restructures a block held in your hand into a sharp projectile and shoots it at a high speed.",
@@ -638,6 +640,9 @@
   "jojo.message.action_condition.full_health": "You aren't injured",
   "jojo.message.action_condition.item_hard_material": "You need to hold a block made of a hard material",
   
+  "entity.jojo_ripples.cd_block_bullet": "Block Bullet",
+  "entity.jojo_ripples.cd_blood_cutter": "Blood Cutter",
+  "entity.jojo_ripples.cd_angelo_rock": "Rock",
   "effect.jojo_ripples.mishealed_face": "Mishealed Face",
   "effect.jojo_ripples.mishealed_arms": "Mishealed Arms",
   "effect.jojo_ripples.mishealed_legs": "Mishealed Legs",

@@ -89,7 +89,7 @@ public final class ModEntityTypes {
 			.setUpdateInterval(10)
 			.build(createIDFor(key)));
 
-	public static final DeferredHolder<EntityType<?>, EntityType<CrazyDAngeloRockEntity>> CD_ANGELO_ROCK = ENTITY_TYPES.register("angelo_rock", key ->
+	public static final DeferredHolder<EntityType<?>, EntityType<CrazyDAngeloRockEntity>> CD_ANGELO_ROCK = ENTITY_TYPES.register("cd_angelo_rock", key ->
 			EntityType.Builder.<CrazyDAngeloRockEntity>of(CrazyDAngeloRockEntity::new, MobCategory.MISC)
 			.sized(1F, 1.75F)
 			.clientTrackingRange(10)
