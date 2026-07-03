@@ -18,6 +18,7 @@ import com.github.standobyte.jojo.core.JojoMod;
 import com.github.standobyte.jojo.customobjects.EntityWithStandSkin;
 import com.github.standobyte.jojo.init.ModEntityTypes;
 import com.github.standobyte.jojo.init.ModSoundEvents;
+import com.github.standobyte.jojo.powersystem.standpower.StandPower;
 import com.github.standobyte.jojo.util.functions.AttributeUtil;
 import com.github.standobyte.jojo.util.functions.NBTUtil;
 import com.github.standobyte.jojo.util.functions_network.NetworkUtil;
@@ -39,7 +40,6 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -93,7 +93,7 @@ public class CrazyDAngeloRockEntity extends Entity implements IEntityWithComplex
 		super(pType, pLevel);
 	}
 
-	public static CrazyDAngeloRockEntity turnIntoRock(Level level, Entity entity, Vec3 rockPos, float yRot, 
+	public static CrazyDAngeloRockEntity turnIntoRock(Level level, Entity entity, Vec3 rockPos, float yRot, StandPower userPower, 
 			PrevBlockInfo... angeloRockBlocks) {
 		if (level.isClientSide()) {
 			return null;
@@ -102,6 +102,9 @@ public class CrazyDAngeloRockEntity extends Entity implements IEntityWithComplex
 		CrazyDAngeloRockEntity angeloRock = new CrazyDAngeloRockEntity(ModEntityTypes.CD_ANGELO_ROCK.get(), level);
 		angeloRock.setYRot(yRot);
 		angeloRock.setPos(rockPos.x, rockPos.y, rockPos.z);
+		if (userPower != null) {
+			angeloRock.setStandSkinIdFrom(userPower);
+		}
 
 		angeloRock.creationAnimTicks = CREATION_ANIM_LEN;
 		if (entity instanceof LivingEntity) {
@@ -395,6 +398,8 @@ public class CrazyDAngeloRockEntity extends Entity implements IEntityWithComplex
 				pCompound.putBoolean("NoAmbient", useMobHurtSound);
 			}
 		}
+
+		NBTUtil.put(pCompound, "StandSkin", standSkin, StandSkinPath.CODEC);
 	}
 
 	@Override
@@ -444,6 +449,8 @@ public class CrazyDAngeloRockEntity extends Entity implements IEntityWithComplex
 			mob.removalReason = RemovalReason.DISCARDED;
 		}
 		this.useMobHurtSound = pCompound.getBoolean("NoAmbient");
+
+		standSkin = NBTUtil.getOptional(pCompound, "StandSkin", StandSkinPath.CODEC).orElse(null);
 	}
 
 	@Override
@@ -635,6 +642,7 @@ public class CrazyDAngeloRockEntity extends Entity implements IEntityWithComplex
 		NetworkUtil.writeOptionally(angeloEntity.getEntityLiving(level()), buffer, (buf, entity) -> buf.writeInt(entity.getId()));
 		buffer.writeVarInt(creationAnimTicks);
 		NetworkUtil.writeCollection(buffer, angeloRockBlocks.values(), PrevBlockInfo.STREAM_CODEC);
+		NetworkUtil.writeOptionally(standSkin, buffer, StandSkinPath.STREAM_CODEC);
 	}
 
 	@Override
@@ -646,6 +654,7 @@ public class CrazyDAngeloRockEntity extends Entity implements IEntityWithComplex
 		creationAnimTicks = additionalData.readVarInt();
 		angeloRockBlocks.clear();
 		NetworkUtil.readCollection(additionalData, PrevBlockInfo.STREAM_CODEC).forEach(block -> angeloRockBlocks.put(block.pos, block));
+		standSkin = NetworkUtil.readOptional(additionalData, StandSkinPath.STREAM_CODEC).orElse(null);
 	}
 	
 	
@@ -659,14 +668,17 @@ public class CrazyDAngeloRockEntity extends Entity implements IEntityWithComplex
 		entity.zOld = z;
 	}
 
-	@Override
-	public ResourceLocation getStandType() {
-		return JojoMod.resLoc("crazy_diamond");
-	}
 
+	private static final StandSkinPath defaultSkin = new StandSkinPath(JojoMod.resLoc("crazy_diamond"), Optional.empty());
+	protected StandSkinPath standSkin = defaultSkin;
 	@Override
-	public Optional<ResourceLocation> getStandSkin() {
-		return Optional.empty();
+	public StandSkinPath getStandSkinId() {
+		return standSkin;
+	}
+	
+	@Override
+	public void setStandSkinId(StandSkinPath skin) {
+		this.standSkin = skin;
 	}
 
 

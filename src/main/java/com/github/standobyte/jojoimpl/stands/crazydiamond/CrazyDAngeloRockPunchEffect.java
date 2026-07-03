@@ -22,6 +22,7 @@ import com.github.standobyte.jojo.entityattachment.custom_effect.EntityCustomEff
 import com.github.standobyte.jojo.mechanics.KnockbackCollisionImpact;
 import com.github.standobyte.jojo.powersystem.ability.condition.ConditionCheck;
 import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInstance;
+import com.github.standobyte.jojo.powersystem.standpower.StandPower;
 import com.github.standobyte.jojo.powersystem.standpower.effect.StandEffectInstance;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 import com.github.standobyte.jojo.util.functions.JojoModUtil;
@@ -334,7 +335,7 @@ public class CrazyDAngeloRockPunchEffect extends StandEffectInstance {
 		//JojoModUtil.sayVoiceLine(user, ModSoundEvents.JOSUKE_PRAY_FOR_ETERNITY.get(), null, 1, 1, 0, false);
 		Direction angeloRockFace = Direction.fromYRot(target.getYRot());
 		CrazyDAngeloRockEntity angeloRock = CrazyDAngeloRockEntity.turnIntoRock(level, target, 
-				Vec3.atBottomCenterOf(blockLower.pos), angeloRockFace.toYRot(), 
+				Vec3.atBottomCenterOf(blockLower.pos), angeloRockFace.toYRot(), StandPower.get(user), 
 				blockLower, blockUpper);
 		angeloRock.keepMobInside = keepMobsInside;
 		this.angeloRockEntity.setEntity(angeloRock);
