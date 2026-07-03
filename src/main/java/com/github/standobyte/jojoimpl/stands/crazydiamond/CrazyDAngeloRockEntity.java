@@ -15,10 +15,13 @@ import com.github.standobyte.jojo.client.particle.CustomParticlesHelper;
 import com.github.standobyte.jojo.client.sound.ClientsideSoundsHelper;
 import com.github.standobyte.jojo.client.sound.sounds.EntityStoppableSoundInstance;
 import com.github.standobyte.jojo.core.JojoMod;
+import com.github.standobyte.jojo.customobjects.DamageSourceModified;
 import com.github.standobyte.jojo.customobjects.EntityWithStandSkin;
 import com.github.standobyte.jojo.init.ModEntityTypes;
 import com.github.standobyte.jojo.init.ModSoundEvents;
+import com.github.standobyte.jojo.init.power.ModStandAbilities;
 import com.github.standobyte.jojo.powersystem.standpower.StandPower;
+import com.github.standobyte.jojo.powersystem.standpower.effect.UserStandEffects;
 import com.github.standobyte.jojo.util.functions.AttributeUtil;
 import com.github.standobyte.jojo.util.functions.NBTUtil;
 import com.github.standobyte.jojo.util.functions_network.NetworkUtil;
@@ -46,6 +49,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -67,19 +71,25 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
+@EventBusSubscriber(modid = JojoMod.MOD_ID)
 public class CrazyDAngeloRockEntity extends Entity implements IEntityWithComplexSpawn, EntityWithStandSkin {
 	protected static final EntityDataAccessor<Optional<BlockPos>> DATA_ATTACH_POS_ID = SynchedEntityData.defineId(CrazyDAngeloRockEntity.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
 	protected static final EntityDataAccessor<Boolean> CREATION_COMPLETE = SynchedEntityData.defineId(CrazyDAngeloRockEntity.class, EntityDataSerializers.BOOLEAN);
 	protected static final EntityDataAccessor<Float> DAMAGE = SynchedEntityData.defineId(CrazyDAngeloRockEntity.class, EntityDataSerializers.FLOAT);
 	public static final float MAX_DAMAGE = 40;
 	private static final int CREATION_ANIM_LEN = 40;
-	private int creationAnimTicks;
+	public int creationAnimTicks;
 	private Map<BlockPos, PrevBlockInfo> angeloRockBlocks = new HashMap<>();
 	private List<ItemStack> itemDrops = new ArrayList<>();
 	private boolean startedSound;
 	private EntityResolver angeloEntity = new EntityResolver();
+	public boolean targetSurvived = true;
 	public boolean keepMobInside;
 	/* have to keep the entity object because otherwise the drops will not work fully correctly
 	 * with the loot table fortune thingy, LivingDropsEvent, etc.
@@ -367,6 +377,7 @@ public class CrazyDAngeloRockEntity extends Entity implements IEntityWithComplex
 		pCompound.putBoolean("Created", entityData.get(CREATION_COMPLETE));
 		pCompound.putInt("CreationAnim", creationAnimTicks);
 		pCompound.putFloat("RockDamage", entityData.get(DAMAGE));
+		pCompound.putBoolean("TurnTarget", !targetSurvived);
 
 		if (!angeloRockBlocks.isEmpty()) {
 			ListTag blocksNbt = new ListTag();
@@ -417,6 +428,7 @@ public class CrazyDAngeloRockEntity extends Entity implements IEntityWithComplex
 		entityData.set(CREATION_COMPLETE, pCompound.getBoolean("Created"));
 		this.creationAnimTicks = pCompound.getInt("CreationAnim");
 		entityData.set(DAMAGE, pCompound.getFloat("RockDamage"));
+		targetSurvived = !pCompound.getBoolean("TurnTarget");
 
 		NBTUtil.getElementOptional(pCompound, "RockBlocks", ListTag.class).ifPresent(blocksNbt -> {
 			if (blocksNbt.getElementType() != Tag.TAG_COMPOUND) return;
@@ -501,20 +513,30 @@ public class CrazyDAngeloRockEntity extends Entity implements IEntityWithComplex
 //			StatusEffectUtil.give(angeloEntity, ModStatusEffects.IMMOBILIZE, 10, 0);
 			setPosAndOldPos(angeloEntity, getX(), getY(), getZ());
 			angeloEntity.setPose(Pose.STANDING);
+			DamageSource dmgSource = level.damageSources().inWall();
+			((DamageSourceModified) dmgSource).jojo_ripples$verticalKnockback(0, ANGELO_ROCK_DMG_MARKER);
+			angeloEntity.hurt(dmgSource, 2);
 			if (creationAnimTicks <= 0) {
 				if (!level.isClientSide()) {
-					// FIXME player angelo rock possession
-					//if (angeloEntity instanceof IPlayerPossess) {
-					//	angeloEntity.removeAllEffects();
-					//	((IPlayerPossess) angeloEntity).jojoPossessEntity(this, false, null);
-					//}
-					//else {
-						angeloEntity.remove(RemovalReason.DISCARDED);
-						if (keepMobInside && angeloEntity instanceof Mob mob) {
-							this.mob = mob;
-							useMobHurtSound = CommonReflection.getAmbientSound(mob) == null;
-						}
-					//}
+					if (targetSurvived) {
+						breakRock();
+						this.remove(RemovalReason.DISCARDED);
+						return;
+					}
+					else {
+						// FIXME player angelo rock possession
+						//if (angeloEntity instanceof IPlayerPossess) {
+						//	angeloEntity.removeAllEffects();
+						//	((IPlayerPossess) angeloEntity).jojoPossessEntity(this, false, null);
+						//}
+						//else {
+							angeloEntity.remove(RemovalReason.DISCARDED);
+							if (keepMobInside && angeloEntity instanceof Mob mob) {
+								this.mob = mob;
+								useMobHurtSound = CommonReflection.getAmbientSound(mob) == null;
+							}
+						//}
+					}
 				}
 				entityData.set(CREATION_COMPLETE, true);
 				this.angeloEntity.setEntity(null);
@@ -698,6 +720,39 @@ public class CrazyDAngeloRockEntity extends Entity implements IEntityWithComplex
 		}
 		
 		return -1;
+	}
+
+	
+	private static final float ANGELO_ROCK_DMG_MARKER = 0.6359f /*just a random constant number*/;
+	@SubscribeEvent
+	public static void preventOtherDmgDuringCreation(LivingIncomingDamageEvent event) {
+		LivingEntity entity = event.getEntity();
+		DamageSource dmgSource = event.getSource();
+		boolean isFromAngeloRockCreation = dmgSource.is(DamageTypes.IN_WALL) 
+				&& ((DamageSourceModified) dmgSource).jojo_ripples$verticalKnockbackAngleRatio() == ANGELO_ROCK_DMG_MARKER;
+		if (!isFromAngeloRockCreation) {
+			@Nullable CrazyDAngeloRockPunchEffect angeloRockBeingCreated = UserStandEffects
+					.getEffectsTargetedBy(entity, ModStandAbilities.EFFECT_CD_PUNCH_ANGELO_ROCK.get()).findFirst().orElse(null);
+			if (angeloRockBeingCreated != null) {
+				event.setCanceled(true);
+			}
+		}
+	}
+	
+	// would be nice to also cancel the death sound
+	@SubscribeEvent
+	public static void preventDeathDuringCreation(LivingDeathEvent event) {
+		LivingEntity entity = event.getEntity();
+		@Nullable CrazyDAngeloRockPunchEffect angeloRockBeingCreated = UserStandEffects
+				.getEffectsTargetedBy(entity, ModStandAbilities.EFFECT_CD_PUNCH_ANGELO_ROCK.get()).findFirst().orElse(null);
+		if (angeloRockBeingCreated != null) {
+			CrazyDAngeloRockEntity angeloRock = angeloRockBeingCreated.angeloRockEntity.getEntityCast(entity.level());
+			if (angeloRock != null) {
+				angeloRock.targetSurvived = false;
+			}
+			event.setCanceled(true);
+			entity.setHealth(0.0001f);
+		}
 	}
 
 }

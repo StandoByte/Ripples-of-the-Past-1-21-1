@@ -60,7 +60,7 @@ public class CrazyDAngeloRockPunchEffect extends StandEffectInstance {
 	public boolean useOtherPlayersInventories = false;
 	
 	private boolean triedSummonRockEntity = false;
-	private EntityResolver.Generic<CrazyDAngeloRockEntity> angeloRockEntity = new EntityResolver.Generic<>(CrazyDAngeloRockEntity.class);
+	public EntityResolver.Generic<CrazyDAngeloRockEntity> angeloRockEntity = new EntityResolver.Generic<>(CrazyDAngeloRockEntity.class);
 
 	private Map<BlockPos, PrevBlockInfo> brokenBlocks;
 	private Set<BlockPos> failedToRestore = new HashSet<>();
