@@ -54,6 +54,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 public class CrazyDAngeloRockPunchEffect extends StandEffectInstance {
 	public boolean keepMobsInside;
+	public boolean useOtherPlayersInventories;
+	
 	private boolean triedSummonRockEntity = false;
 	private EntityResolver.Generic<CrazyDAngeloRockEntity> angeloRockEntity = new EntityResolver.Generic<>(CrazyDAngeloRockEntity.class);
 
@@ -483,13 +485,12 @@ public class CrazyDAngeloRockPunchEffect extends StandEffectInstance {
                 center.getX(), center.getY(), center.getZ(),
                 center.getX(), center.getY(), center.getZ()).inflate(8);
 		Entity target = getTarget();
-		boolean useOtherPlayersInventories = false;
 		List<ItemStack> itemsSource = CrazyDRestoreTerrainAbility.sourceItemStacks(area, Vec3.atBottomCenterOf(center), user, level, 
 				target instanceof Player ? SourceType.PLAYER_INVENTORY.from(target) : null, 
 						SourceType.MOB_HELD.fromAllNearby(), 
 						SourceType.ITEM_ENTITY.fromAllNearby(), 
 						user instanceof Player ? SourceType.PLAYER_INVENTORY.from(user) : null, 
-								/*ModStandsInit.CRAZY_DIAMOND_RESTORE_TERRAIN.get().*/useOtherPlayersInventories ? SourceType.PLAYER_INVENTORY.fromAllNearby().sort() : null);
+						useOtherPlayersInventories ? SourceType.PLAYER_INVENTORY.fromAllNearby().sort() : null);
 		return itemsSource;
 	}
 
