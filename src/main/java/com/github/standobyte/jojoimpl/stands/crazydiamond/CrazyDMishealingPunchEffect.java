@@ -33,6 +33,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
@@ -95,6 +96,14 @@ public class CrazyDMishealingPunchEffect extends StandEffectInstance implements 
 				if (target != null && target.isAlive()) {
 					if (healPerTick > 0) {
 						target.setHealth(target.getHealth() + healPerTick);
+						
+						MobEffectInstance bleeding = target.getEffect(ModStatusEffects.BLEEDING);
+						if (bleeding != null) {
+							StatusEffectUtil.reduceEffect(target, ModStatusEffects.BLEEDING, 10, 0);
+							if (healTimer % 4 == 0) {
+								StatusEffectUtil.reduceEffect(target, ModStatusEffects.BLEEDING, 0, 1);
+							}
+						}
 					}
 				}
 				else {

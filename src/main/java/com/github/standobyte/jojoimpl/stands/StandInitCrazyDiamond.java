@@ -127,7 +127,7 @@ public class StandInitCrazyDiamond {
 				.addSkill(StandUnlockableSkill.unlockableAbility("mishealing_punch", 200).prerequisiteSkill("heal", "finisher"))
 				.addSkill(StandUnlockableSkill.unlockableAbility("fuse_with_rock", 200).setIncomplete().prerequisiteSkill("heal", "restore_terrain", "finisher"))
 				.addSkill(StandUnlockableSkill.startingAbility("heavy_charged").prerequisiteSkill("heavy_punch"))
-				.addSkill(StandUnlockableSkill.unlockableAbility("leave_object", 200).setNotYetImplemented().prerequisiteSkill("heal", "heavy_charged"))
+				.addSkill(StandUnlockableSkill.unlockableAbility("leave_object", 200).prerequisiteSkill("heal", "heavy_charged"))
 
 				.addSkill(StandUnlockableSkill.startingAbility("grab").setIncomplete())
 				.addSkill(StandUnlockableSkill.startingAbility("block_toss").setNotYetImplemented())
