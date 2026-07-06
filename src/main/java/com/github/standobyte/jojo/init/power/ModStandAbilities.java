@@ -22,6 +22,7 @@ import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDBloodCutterAbili
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDHealAbility;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDLeaveObjectPunchEffect;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDLeaveObjectPunchInput;
+import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDLeftIndigestibleObjectEffect;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDMishealingPunchEffect;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDMishealingPunchInput;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDRepairItemAbility;
@@ -156,6 +157,9 @@ public final class ModStandAbilities {
 
 	public static final DeferredHolder<EntityCustomEffectType<?>, EntityCustomEffectType<CrazyDLeaveObjectPunchEffect>> EFFECT_CD_PUNCH_LEAVE_OBJECT = STAND_EFFECT_TYPES.register(
 			"cd_punch_leave_object", key -> new EntityCustomEffectType<>(key, CrazyDLeaveObjectPunchEffect::new));
+
+	public static final DeferredHolder<EntityCustomEffectType<?>, EntityCustomEffectType<CrazyDLeftIndigestibleObjectEffect>> EFFECT_CD_INDIGESTIBLE_ITEM_INSIDE_TARGET = STAND_EFFECT_TYPES.register(
+			"cd_left_object", key -> new EntityCustomEffectType<>(key, CrazyDLeftIndigestibleObjectEffect::new));
 
 	public static final DeferredHolder<EntityCustomEffectType<?>, EntityCustomEffectType<CrazyDMishealingPunchEffect>> EFFECT_CD_PUNCH_MISHEALING = STAND_EFFECT_TYPES.register(
 			"cd_punch_mishealing", key -> new EntityCustomEffectType<>(key, CrazyDMishealingPunchEffect::new));

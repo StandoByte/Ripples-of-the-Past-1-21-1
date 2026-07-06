@@ -13,8 +13,10 @@ import com.github.standobyte.jojo.client.sound.sounds.EntityLingeringSoundInstan
 import com.github.standobyte.jojo.client.sound.sounds.EntityStoppableSoundInstance;
 import com.github.standobyte.jojo.customobjects.DamageSourceModified;
 import com.github.standobyte.jojo.entityattachment.custom_effect.EntityCustomEffectType;
+import com.github.standobyte.jojo.entityattachment.custom_effect.EntityCustomEffectsClass;
 import com.github.standobyte.jojo.init.ModSoundEvents;
 import com.github.standobyte.jojo.init.ModStatusEffects;
+import com.github.standobyte.jojo.init.power.ModStandAbilities;
 import com.github.standobyte.jojo.mechanics.standarrow.StandArrowItem;
 import com.github.standobyte.jojo.mechanics.standarrow.StandArrowShardItem;
 import com.github.standobyte.jojo.modcompat.ModInteractionUtil;
@@ -155,8 +157,8 @@ public class CrazyDLeaveObjectPunchEffect extends StandEffectInstance {
 					target.removeEffect(ModStatusEffects.BLEEDING);
 					doTheThing(insertedItem, target, getStandUser());
 				}
-//				TODO makeTheTargetNotAbleToEatForAWhile();
-				remove();
+				
+				this.remove();
 			}
 		}
 		else {
@@ -256,10 +258,13 @@ public class CrazyDLeaveObjectPunchEffect extends StandEffectInstance {
 			target.eat(level, itemStack.copy(), foodProperties);
 		}
 		
-		boolean edible = (foodProperties != null || CAN_BE_DIGESTED.contains(item)) && !CAN_NOT_BE_DIGESTED.contains(item);
-//		if (!edible) {
-//			TODO makeTheTargetNotAbleToEatForAWhile();
-//		}
+		boolean digestible = (foodProperties != null || CAN_BE_DIGESTED.contains(item)) && !CAN_NOT_BE_DIGESTED.contains(item);
+		if (!digestible) {
+			CrazyDLeftIndigestibleObjectEffect insertNonDigestibleItem = ModStandAbilities.
+					EFFECT_CD_INDIGESTIBLE_ITEM_INSIDE_TARGET.get().create(level);
+			EntityCustomEffectsClass.getCustomNonStandEffects(target, true).addEffect(insertNonDigestibleItem);
+			insertNonDigestibleItem.setItem(insertedItem);
+		}
 		
 		PotionContents potion = itemStack.get(DataComponents.POTION_CONTENTS);
 		if (potion != null) {

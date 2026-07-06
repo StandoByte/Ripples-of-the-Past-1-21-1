@@ -72,7 +72,7 @@ public class StandVirusEffect extends StatusEffectModified implements StatusEffe
     
     @Nullable
     public static StandVirusActualEffect getActualVirusEffect(LivingEntity entity, boolean createIfAbsent) {
-    	EntityCustomEffectsMap<EntityCustomEffect> effects = EntityCustomEffectsClass.getCustomEffects(entity, createIfAbsent);
+    	EntityCustomEffectsMap<EntityCustomEffect> effects = EntityCustomEffectsClass.getCustomNonStandEffects(entity, createIfAbsent);
     	if (effects != null) {
     		Optional<StandVirusActualEffect> existing = effects.getEffects().stream()
     				.filter(effect -> effect.is(ModEntityCustomEffects.STAND_VIRUS))
