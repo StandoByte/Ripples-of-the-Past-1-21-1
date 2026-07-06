@@ -7,6 +7,7 @@ import com.github.standobyte.jojo.customobjects.entity_projectile.ThrownNuggetBe
 import com.github.standobyte.jojo.mechanics.clothes.mannequin.MannequinEntity;
 import com.github.standobyte.jojo.mechanics.standarrow.StandArrowEntity;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
+import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDAngeloRockEntity;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDBlockBulletEntity;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDBloodCutterEntity;
 
@@ -86,6 +87,13 @@ public final class ModEntityTypes {
 			.sized(0.5F, 0.5F)
 //			.noSummon()
 			.setUpdateInterval(10)
+			.build(createIDFor(key)));
+
+	public static final DeferredHolder<EntityType<?>, EntityType<CrazyDAngeloRockEntity>> CD_ANGELO_ROCK = ENTITY_TYPES.register("cd_angelo_rock", key ->
+			EntityType.Builder.<CrazyDAngeloRockEntity>of(CrazyDAngeloRockEntity::new, MobCategory.MISC)
+			.sized(1F, 1.75F)
+			.clientTrackingRange(10)
+			.updateInterval(Integer.MAX_VALUE)
 			.build(createIDFor(key)));
 
 	public static final DeferredHolder<EntityType<?>, EntityType<StandArrowEntity>> STAND_ARROW = ENTITY_TYPES.register("stand_arrow", key ->

@@ -1,5 +1,6 @@
 package com.github.standobyte.jojoimpl.stands.crazydiamond;
 
+import com.github.standobyte.jojo.config.RotpConfig;
 import com.github.standobyte.jojo.init.power.ModStandAbilities;
 import com.github.standobyte.jojo.powersystem.Power;
 import com.github.standobyte.jojo.powersystem.PowerClass;
@@ -25,6 +26,9 @@ public class CrazyDAngeloRockPunchInput extends Ability {
 	
 	@Override
 	public Ability replaceWithSubAbility(Power<?> context, AvailableAbilities abilities) {
+		LivingEntity user = context.getUser();
+		if (user == null || !RotpConfig.canStandBreakBlocks(user)) return null;
+		
 		StandPower standPower = PowerClass.STAND.cast(context);		if (standPower == null) return null;
 		StandEntity stand = standPower.getSummonedStandEntity();	if (stand == null) return null;
 		EntityActionInstance curAction = stand.getCurStandAction();	if (curAction == null) return null;

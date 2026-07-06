@@ -61,6 +61,11 @@
     "stand.crazyd.FireBlockMixin",
     "stand.crazyd.TntEntityMixin",
     "stand.crazyd.OnRecipeUpdate",
+    "stand.crazyd.BrokenFacePathNavigationMixin",
+    "stand.crazyd.BrokenFaceLookControlMixin",
+    "stand.crazyd.BrokenArmsMeleeAttackMixin",
+    "stand.crazyd.LivingEntityMixin",
+    "stand.crazyd.AngeloRockLootMixin",
     "stand.theworld.timestop.EntityMixin",
     "stand.theworld.timestop.ServerPlayerMixin",
     "stand.theworld.timestop.LevelMixin",
@@ -70,6 +75,7 @@
 	"KnockbackEntityCollision",
 	"ProjectileHighSpeedSync",
 	"attributes.EntityMixin",
+	"attributes.LivingEntityMixin",
 	
 	"standskin.ComponentSerializationMixin",
 	

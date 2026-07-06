@@ -106,7 +106,7 @@ public class StandEntityGrabThrowAbility extends StandEntityAbility {
 					KnockbackCollisionImpact kbImpact = KnockbackCollisionImpact.getHandler(grabbedEntity);
 					if (kbImpact != null) {
 						kbImpact
-						.onPunchSetKnockbackImpact(grabbedEntity.getDeltaMovement(), stand)
+						.onPunchSetKnockbackImpact(grabbedEntity.getDeltaMovement(), stand, null)
 						.withImpactExplosion(Math.max(explRadius - 0.5f, 0), null, 0);
 					}
 				}

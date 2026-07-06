@@ -54,7 +54,7 @@ public abstract class StandEffectInstance extends EntityCustomEffect {
 		return false;
 	}
 	
-	public void punchTargetPost(EntityActionInstance action, ActionTarget target, float damageDealt) {}
+	public void punchTargetPost(EntityActionInstance action, ActionTarget target, boolean success, float damageDealt) {}
 	
 	
 	
@@ -143,9 +143,9 @@ public abstract class StandEffectInstance extends EntityCustomEffect {
 			}
 		}
 		
-		if (standAction != null && standAction.isOver()) {
-			standAction = null;
-		}
+		//if (standAction != null && standAction.isOver()) {
+		//	standAction = null;
+		//}
 		
 		super.onTick();
 	}

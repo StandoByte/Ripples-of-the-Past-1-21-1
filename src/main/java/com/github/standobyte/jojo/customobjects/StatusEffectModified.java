@@ -34,6 +34,10 @@ public class StatusEffectModified extends MobEffect {
 		super(category, color, particle);
 	}
 	
+	public StatusEffectModified(MobEffectCategory category) {
+		super(category, 0xFFFFFF);
+	}
+	
 
 	public void onAdded(LivingEntity entity, MobEffectInstance instance, @Nullable Entity source) {}
 	
@@ -42,10 +46,15 @@ public class StatusEffectModified extends MobEffect {
 	public void onRemoved(LivingEntity entity, MobEffectInstance instance) {}
 	
 
-	@Deprecated
 	@SuppressWarnings("unchecked")
 	public <T extends StatusEffectModified> T setUncurable() {
 		this.isUncurable = true;
+		return (T) this;
+	}
+
+	@SuppressWarnings("unchecked")
+	public <T extends StatusEffectModified> T disableCreeperLinger() {
+		this.disableCreeperLinger = true;
 		return (T) this;
 	}
 

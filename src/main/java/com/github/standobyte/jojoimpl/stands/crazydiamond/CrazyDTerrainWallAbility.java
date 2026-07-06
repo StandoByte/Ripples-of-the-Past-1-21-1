@@ -88,8 +88,7 @@ public class CrazyDTerrainWallAbility extends CrazyDRestoreTerrainAbility {
 				else {
 					BlockPlaceCheck canPlace = blockCanBePlaced(level, targetPos, block.state);
 					if (canPlace.canPlace) {
-						blockToFix = new BlockToFix<>(block);
-						blockToFix.targetPos = targetPos;
+						blockToFix = new BlockToFix<>(block, targetPos);
 					}
 				}
 			}

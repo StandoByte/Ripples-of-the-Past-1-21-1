@@ -174,8 +174,8 @@ public class StandEntityPunchAbility extends StandEntityAbility {
 				float dmgAmount = StandStatFormulas.getLightAttackDamage(stand.getAttackDamage());
 				if (standEntityAttack(stand, targetLiving, dmgSource, dmgAmount)) {
 					stand.addFinisherMeter(0.2f);
+					return true;
 				}
-				return true;
 			}
 			
 			return false;

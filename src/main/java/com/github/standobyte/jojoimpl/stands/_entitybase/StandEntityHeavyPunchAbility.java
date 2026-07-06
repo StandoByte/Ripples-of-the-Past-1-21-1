@@ -243,11 +243,11 @@ public class StandEntityHeavyPunchAbility extends StandEntityAbility {
 					KnockbackCollisionImpact kbImpact = KnockbackCollisionImpact.getHandler(_knockedBack);
 					if (kbImpact != null) {
 						kbImpact
-						.onPunchSetKnockbackImpact(_knockedBack.getDeltaMovement(), stand)
+						.onPunchSetKnockbackImpact(_knockedBack.getDeltaMovement(), stand, dmgSource)
 						.withImpactExplosion(explRadius, null, 0);
 					}
+					return true;
 				}
-				return true;
 			}
 			
 			return false;

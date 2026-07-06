@@ -11,6 +11,7 @@ import com.github.standobyte.jojo.entityattachment.syncheddata.SyncedDataHolderE
 import com.github.standobyte.jojo.init.ModEntityDataSerializers;
 import com.github.standobyte.jojo.init.ModParticles;
 import com.github.standobyte.jojo.init.ModSoundEvents;
+import com.github.standobyte.jojo.init.ModStatusEffects;
 import com.github.standobyte.jojo.powersystem.entityaction.ActionPhase;
 import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInstance;
 import com.github.standobyte.jojo.powersystem.standpower.StandInstance;
@@ -23,6 +24,7 @@ import com.github.standobyte.jojo.subsystems.target.AimingEntity;
 import com.github.standobyte.jojo.subsystems.target.TargetHitPart;
 import com.github.standobyte.jojo.util.functions.MathUtil;
 import com.github.standobyte.jojo.util.functions.NBTUtil;
+import com.github.standobyte.jojo.util.functions.StatusEffectUtil;
 import com.github.standobyte.jojo.util.objects_java.TickDeltaCounter;
 
 import net.minecraft.nbt.CompoundTag;
@@ -31,6 +33,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
@@ -63,8 +66,8 @@ public class CrazyDMishealingPunchEffect extends StandEffectInstance implements 
 	protected void start() {}
 	
 	@Override
-	public void punchTargetPost(EntityActionInstance action, ActionTarget target, float damageDealt) {
-		if (target.getEntity() instanceof LivingEntity targetLiving) {
+	public void punchTargetPost(EntityActionInstance action, ActionTarget target, boolean success, float damageDealt) {
+		if (success && target.getEntity() instanceof LivingEntity targetLiving) {
 			Entity aimingEntity = action.getAimingEntity(AimingEntity.CAMERA_ENTITY);
 			TargetHitPart targetBodyPart = TargetHitPart.getHitPart(aimingEntity, targetLiving);
 			if (targetBodyPart != null) {
@@ -82,18 +85,25 @@ public class CrazyDMishealingPunchEffect extends StandEffectInstance implements 
 	@Override
 	protected void tick() {
 		if (!level.isClientSide()) {
-			if (standAction == null || 
-					getTargetLiving() == null && standAction.isOver()) {
+			LivingEntity target = getTargetLiving();
+			if (standAction == null || target == null && standAction.isOver()) {
 				remove();
 				return;
 			}
 			
 			if (healTimer > 0) {
 				healTimer--;
-				LivingEntity target = getTargetLiving();
 				if (target != null && target.isAlive()) {
 					if (healPerTick > 0) {
 						target.setHealth(target.getHealth() + healPerTick);
+						
+						MobEffectInstance bleeding = target.getEffect(ModStatusEffects.BLEEDING);
+						if (bleeding != null) {
+							StatusEffectUtil.reduceEffect(target, ModStatusEffects.BLEEDING, 10, 0);
+							if (healTimer % 4 == 0) {
+								StatusEffectUtil.reduceEffect(target, ModStatusEffects.BLEEDING, 0, 1);
+							}
+						}
 					}
 				}
 				else {
@@ -101,8 +111,21 @@ public class CrazyDMishealingPunchEffect extends StandEffectInstance implements 
 				}
 			}
 			else if (healTimer == 0) {
-				TargetHitPart hitPart = synchedData.get(HIT_BODY_PART);
-				// TODO give mishealed status effect
+				if (target != null && target.isAlive()) {
+					target.removeEffect(ModStatusEffects.BLEEDING);
+					TargetHitPart hitPart = synchedData.get(HIT_BODY_PART);
+					switch (hitPart) {
+						case HEAD -> {
+							StatusEffectUtil.give(target, ModStatusEffects.MISHEALED_FACE, 200, 0);
+						}
+						case TORSO_ARMS -> {
+							StatusEffectUtil.give(target, ModStatusEffects.MISHEALED_ARMS, 200, 0);							
+						}
+						case LEGS -> {
+							StatusEffectUtil.give(target, ModStatusEffects.MISHEALED_LEGS, 200, 0);
+						}
+					}
+				}
 				
 				remove();
 			}
@@ -196,38 +219,42 @@ public class CrazyDMishealingPunchEffect extends StandEffectInstance implements 
 			}
 
 			// particles on Crazy Diamond's fist
-			if (standAction != null && standAction.getPhase() != ActionPhase.RECOVERY) {
-				StandEntity standEntity = StandUtil.getSummonedStand(getUserPower());
-				if (standEntity != null) {
-					double scaleX = 0.25;
-					double scaleY = 0.375;
-					double scaleZ = 0.25;
-					// scaleX += 0.05; scaleY += 0.05; scaleZ += 0.05;
-					Vec3 initialOffset = new Vec3(0, -0.1875, 0);
-					int particleCount = clientParticlesArm.add(tickDelta, 2f);
-					for (int i = 0; i < particleCount; i++) {
-						Vec3 offset = initialOffset;
-						RandomSource random = standEntity.getRandom();
-						offset = offset.add(
-								(random.nextDouble() - 0.5) * scaleX,
-								(random.nextDouble() - 0.5) * scaleY,
-								(random.nextDouble() - 0.5) * scaleZ);
-						
-						HumanoidArm punchingArm = HumanoidArm.LEFT;
-						Vec3 handPos = ModelUtil.getModelPartPos(standEntity, 
-								punchingArm == HumanoidArm.RIGHT ? "right_arm_bend" : "left_arm_bend", 
-								offset);
-						if (handPos == null) break;
-						
-						handPos = handPos.yRot(-standEntity.yBodyRot * MathUtil.DEG_TO_RAD);
-						handPos = standEntity.position().add(handPos);
-						
-						level.addParticle(ModParticles.CD_RESTORATION.get(), 
-								handPos.x, 
-								handPos.y, 
-								handPos.z, 
-								0, 0, 0);
-					}
+			addParticlesOnFist(this, tickDelta, clientParticlesArm);
+		}
+	}
+	
+	public static void addParticlesOnFist(StandEffectInstance effect, float tickDelta, TickDeltaCounter counter) {
+		if (ClientGlobals.canSeeStands && effect.standAction != null && !effect.standAction.isOver() && effect.standAction.getPhase() != ActionPhase.RECOVERY) {
+			StandEntity standEntity = StandUtil.getSummonedStand(effect.getUserPower());
+			if (standEntity != null) {
+				double scaleX = 0.25;
+				double scaleY = 0.375;
+				double scaleZ = 0.25;
+				// scaleX += 0.05; scaleY += 0.05; scaleZ += 0.05;
+				Vec3 initialOffset = new Vec3(0, -0.1875, 0);
+				int particleCount = counter.add(tickDelta, 2f);
+				for (int i = 0; i < particleCount; i++) {
+					Vec3 offset = initialOffset;
+					RandomSource random = standEntity.getRandom();
+					offset = offset.add(
+							(random.nextDouble() - 0.5) * scaleX,
+							(random.nextDouble() - 0.5) * scaleY,
+							(random.nextDouble() - 0.5) * scaleZ);
+					
+					HumanoidArm punchingArm = HumanoidArm.LEFT;
+					Vec3 handPos = ModelUtil.getModelPartPos(standEntity, 
+							punchingArm == HumanoidArm.RIGHT ? "right_arm_bend" : "left_arm_bend", 
+							offset);
+					if (handPos == null) break;
+					
+					handPos = handPos.yRot(-standEntity.yBodyRot * MathUtil.DEG_TO_RAD);
+					handPos = standEntity.position().add(handPos);
+					
+					effect.level.addParticle(ModParticles.CD_RESTORATION.get(), 
+							handPos.x, 
+							handPos.y, 
+							handPos.z, 
+							0, 0, 0);
 				}
 			}
 		}

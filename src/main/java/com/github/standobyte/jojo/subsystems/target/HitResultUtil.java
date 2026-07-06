@@ -5,6 +5,8 @@ import java.util.function.Predicate;
 
 import javax.annotation.Nullable;
 
+import com.github.standobyte.jojo.util.functions.AttributeUtil;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
@@ -27,7 +29,8 @@ public class HitResultUtil {
 
 	public static ActionTarget clipEntityLook(LivingEntity aiming, Predicate<Entity> entityFilter, double standPrecision) {
 		return HitResultUtil.clip(aiming.getEyePosition(), aiming.getLookAngle(), 
-				aiming.getAttributeValue(Attributes.BLOCK_INTERACTION_RANGE), aiming.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE), 
+				AttributeUtil.getValueOrDefault(aiming, Attributes.BLOCK_INTERACTION_RANGE), 
+				AttributeUtil.getValueOrDefault(aiming, Attributes.ENTITY_INTERACTION_RANGE), 
 				aiming.level(), entityFilter, aiming, standPrecision);
 	}
 

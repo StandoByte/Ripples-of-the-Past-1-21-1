@@ -6,11 +6,14 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 
+import javax.annotation.Nullable;
+
 import org.apache.commons.lang3.mutable.MutableBoolean;
 import org.apache.commons.lang3.mutable.MutableFloat;
 import org.apache.commons.lang3.tuple.Pair;
 
 import com.github.standobyte.jojo.config.RotpConfig;
+import com.github.standobyte.jojo.customobjects.DamageSourceModified;
 import com.github.standobyte.jojo.customobjects.entity_projectile.BlockShardEntity;
 import com.github.standobyte.jojo.customobjects.explosion.CustomExplosion;
 import com.github.standobyte.jojo.entityattachment.TickingEntityData;
@@ -70,6 +73,7 @@ public class KnockbackCollisionImpact implements TickingEntityData, INBTSerializ
 	protected double knockbackImpactStrength;
 	protected double minCos;
 	protected boolean hadImpactWithBlock = false;
+	protected boolean nonLethalToTarget;
 	protected Vec3 prevTickPos;
 
 	protected float explosionRadius = 0;
@@ -88,7 +92,7 @@ public class KnockbackCollisionImpact implements TickingEntityData, INBTSerializ
 	}
 
 
-	public KnockbackCollisionImpact onPunchSetKnockbackImpact(Vec3 knockbackVec, LivingEntity attacker) {
+	public KnockbackCollisionImpact onPunchSetKnockbackImpact(Vec3 knockbackVec, LivingEntity attacker, @Nullable DamageSource punchDmgSource) {
 		double kbMultiplier = 1 - (asLiving != null ? AttributeUtil.getValueOrDefault(asLiving, Attributes.KNOCKBACK_RESISTANCE, 0) : 0);
 		if (kbMultiplier <= 0) return this;
 
@@ -97,6 +101,7 @@ public class KnockbackCollisionImpact implements TickingEntityData, INBTSerializ
 		this.knockbackImpactStrength *= kbMultiplier;
 		this.minCos = 1;
 		this.hadImpactWithBlock = false;
+		this.nonLethalToTarget = punchDmgSource != null && ((DamageSourceModified) punchDmgSource).jojo_ripples$isNonLethal();
 		this.attacker = attacker;
 		this.attackerStandUser = attacker instanceof LivingEntity ? (StandUtil.getStandUser((LivingEntity) attacker)) : null;
 		this.attackerIsStand = attacker instanceof StandEntity;
@@ -214,6 +219,7 @@ public class KnockbackCollisionImpact implements TickingEntityData, INBTSerializ
 			nbt.putFloat("ExplosionRadius", explosionRadius);
 			nbt.putFloat("ExplosionDamage", explosionDamage);
 
+			nbt.putBoolean("NonLethal", nonLethalToTarget);
 			nbt.putFloat("HamonPunchDmg", syoPunchBaseDamage);
 			nbt.putInt("HamonFireTicks", scarletOverdriveFireTicks);
 			NBTUtil.put(nbt, "HamonSparks", hamonParticles, ParticleTypes.CODEC);
@@ -232,6 +238,7 @@ public class KnockbackCollisionImpact implements TickingEntityData, INBTSerializ
 			explosionRadius = nbt.getFloat("ExplosionRadius");
 			explosionDamage = nbt.getFloat("ExplosionDamage");
 
+			nonLethalToTarget = nbt.getBoolean("NonLethal");
 			syoPunchBaseDamage = nbt.getFloat("HamonPunchDmg");
 			scarletOverdriveFireTicks = nbt.getInt("HamonFireTicks");
 			hamonParticles = NBTUtil.getOptional(nbt, "HamonSparks", ParticleTypes.CODEC).orElse(null);
@@ -398,6 +405,10 @@ public class KnockbackCollisionImpact implements TickingEntityData, INBTSerializ
 	}
 
 	protected boolean hurtTarget(Entity target, DamageSource dmgSource, float amount) {
+		if (target == this.entity && nonLethalToTarget) {
+			((DamageSourceModified) dmgSource).jojo_ripples$setNonLethal();
+		}
+		
 		boolean hurt = DamageUtil.hurtThroughInvulTicks(target, dmgSource, amount);
 		if (attackerIsStand && attackerStandUser != null && target instanceof LivingEntity targetLiving) {
 			ResolveCounter.addResolve(attackerStandUser, targetLiving, amount);
