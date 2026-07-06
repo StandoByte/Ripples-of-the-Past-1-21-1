@@ -112,6 +112,7 @@ public class CrazyDMishealingPunchEffect extends StandEffectInstance implements 
 			}
 			else if (healTimer == 0) {
 				if (target != null && target.isAlive()) {
+					target.removeEffect(ModStatusEffects.BLEEDING);
 					TargetHitPart hitPart = synchedData.get(HIT_BODY_PART);
 					switch (hitPart) {
 						case HEAD -> {

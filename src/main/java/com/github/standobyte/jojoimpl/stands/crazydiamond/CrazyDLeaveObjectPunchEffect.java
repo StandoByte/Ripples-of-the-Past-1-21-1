@@ -1,7 +1,11 @@
 package com.github.standobyte.jojoimpl.stands.crazydiamond;
 
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import com.github.standobyte.jojo.client.ClientGlobals;
 import com.github.standobyte.jojo.client.sound.ClientsideSoundsHelper;
@@ -28,6 +32,7 @@ import com.github.standobyte.jojo.util.functions.NBTUtil;
 import com.github.standobyte.jojo.util.functions.StatusEffectUtil;
 import com.github.standobyte.jojo.util.objects_java.TickDeltaCounter;
 
+import net.minecraft.Util;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -146,7 +151,8 @@ public class CrazyDLeaveObjectPunchEffect extends StandEffectInstance {
 				}
 			}
 			else if (healTimer == 0) {
-				if (!insertedItem.isEmpty() && target != null) {
+				if (!insertedItem.isEmpty() && target != null && target.isAlive()) {
+					target.removeEffect(ModStatusEffects.BLEEDING);
 					doTheThing(insertedItem, target, getStandUser());
 				}
 //				TODO makeTheTargetNotAbleToEatForAWhile();
@@ -227,27 +233,30 @@ public class CrazyDLeaveObjectPunchEffect extends StandEffectInstance {
 
 
 
-	public static final FoodProperties ENTIRE_CAKE = new FoodProperties(12, 2.4f, false, 0, Optional.empty(), Collections.emptyList());
+	public static final Map<Item, FoodProperties> ALSO_HAVE_NUTRITION = Util.make(new HashMap<>(), map -> {
+		map.put(Items.CAKE, new FoodProperties(12, 2.4f, false, 0, Optional.empty(), Collections.emptyList()));
+		map.put(Items.HONEY_BLOCK, new FoodProperties(24, 4.8f, false, 0, Optional.empty(), Collections.emptyList()));
+	});
+	public static final Set<Item> CAN_BE_DIGESTED = Util.make(new HashSet<>(), set -> {
+		Collections.addAll(set, Items.SNOWBALL, Items.SNOW, Items.SNOW_BLOCK, Items.ICE, Items.PACKED_ICE, Items.BLUE_ICE);
+	});
+	public static final Set<Item> CAN_NOT_BE_DIGESTED = Util.make(new HashSet<>(), set -> {
+		Collections.addAll(set, Items.HONEY_BOTTLE);
+	});
 	public void doTheThing(ItemStack itemStack, LivingEntity target, LivingEntity user) {
 		Item item = itemStack.getItem();
 		Level level = target.level();
 
 		FoodProperties foodProperties = itemStack.getFoodProperties(target);
-		if (item == Items.CAKE) {
-			foodProperties = ENTIRE_CAKE;
+		if (foodProperties == null) {
+			foodProperties = ALSO_HAVE_NUTRITION.get(item);
 		}
-		boolean edible = foodProperties != null;
+		
 		if (foodProperties != null) {
 			target.eat(level, itemStack.copy(), foodProperties);
 		}
 		
-		edible |= 
-				item == Items.SNOWBALL
-				|| item == Items.SNOW
-				|| item == Items.SNOW_BLOCK
-				|| item == Items.ICE
-				|| item == Items.PACKED_ICE
-				|| item == Items.BLUE_ICE;
+		boolean edible = (foodProperties != null || CAN_BE_DIGESTED.contains(item)) && !CAN_NOT_BE_DIGESTED.contains(item);
 //		if (!edible) {
 //			TODO makeTheTargetNotAbleToEatForAWhile();
 //		}
