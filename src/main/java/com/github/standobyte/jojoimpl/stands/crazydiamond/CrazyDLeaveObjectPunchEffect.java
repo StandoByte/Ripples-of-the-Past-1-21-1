@@ -83,8 +83,8 @@ public class CrazyDLeaveObjectPunchEffect extends StandEffectInstance {
 	}
 
 	@Override
-	public void punchTargetPost(EntityActionInstance action, ActionTarget target, float damageDealt) {
-		if (target.getEntity() instanceof LivingEntity targetLiving) {
+	public void punchTargetPost(EntityActionInstance action, ActionTarget target, boolean success, float damageDealt) {
+		if (success && target.getEntity() instanceof LivingEntity targetLiving) {
 			LivingEntity stand = action.getPerformer();
 			if (stand != null) {
 				ItemStack item = stand.getMainHandItem();

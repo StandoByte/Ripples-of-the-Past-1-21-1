@@ -233,9 +233,9 @@ public class EntityActionInstance implements HeldInput {
 			default -> false;
 		};
 		
-		if (res && punchModifiers != null) {
+		if (punchModifiers != null) {
 			for (var modifier : punchModifiers) {
-				modifier.punchTargetPost(this, target, damageDealt);
+				modifier.punchTargetPost(this, target, res, damageDealt);
 			}
 		}
 		

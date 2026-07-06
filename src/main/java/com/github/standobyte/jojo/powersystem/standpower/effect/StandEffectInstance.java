@@ -54,7 +54,7 @@ public abstract class StandEffectInstance extends EntityCustomEffect {
 		return false;
 	}
 	
-	public void punchTargetPost(EntityActionInstance action, ActionTarget target, float damageDealt) {}
+	public void punchTargetPost(EntityActionInstance action, ActionTarget target, boolean success, float damageDealt) {}
 	
 	
 	

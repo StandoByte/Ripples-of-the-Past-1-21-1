@@ -157,8 +157,7 @@ public class StandEntityHeavyPunchChargedAbility extends StandEntityAbility {
 			Entity targetEntity = target.getMainEntity();
 			if (targetEntity instanceof LivingEntity targetLiving) {
                 addKnockback(dmgSource);
-				standEntityAttack(stand, targetLiving, dmgSource, dmgAmount);
-				return true;
+				return standEntityAttack(stand, targetLiving, dmgSource, dmgAmount);
 			}
 			
 			return false;

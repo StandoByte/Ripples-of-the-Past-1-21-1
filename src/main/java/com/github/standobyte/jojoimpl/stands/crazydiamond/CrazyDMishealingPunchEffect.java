@@ -66,8 +66,8 @@ public class CrazyDMishealingPunchEffect extends StandEffectInstance implements 
 	protected void start() {}
 	
 	@Override
-	public void punchTargetPost(EntityActionInstance action, ActionTarget target, float damageDealt) {
-		if (target.getEntity() instanceof LivingEntity targetLiving) {
+	public void punchTargetPost(EntityActionInstance action, ActionTarget target, boolean success, float damageDealt) {
+		if (success && target.getEntity() instanceof LivingEntity targetLiving) {
 			Entity aimingEntity = action.getAimingEntity(AimingEntity.CAMERA_ENTITY);
 			TargetHitPart targetBodyPart = TargetHitPart.getHitPart(aimingEntity, targetLiving);
 			if (targetBodyPart != null) {

@@ -83,8 +83,8 @@ public class CrazyDAngeloRockPunchEffect extends StandEffectInstance {
 	}
 
 	@Override
-	public void punchTargetPost(EntityActionInstance action, ActionTarget target, float damageDealt) {
-		if (target.getEntity() instanceof LivingEntity targetLiving) {
+	public void punchTargetPost(EntityActionInstance action, ActionTarget target, boolean success, float damageDealt) {
+		if (success && target.getEntity() instanceof LivingEntity targetLiving) {
 			setTargetEntity(targetLiving);
 		}
 		else {
