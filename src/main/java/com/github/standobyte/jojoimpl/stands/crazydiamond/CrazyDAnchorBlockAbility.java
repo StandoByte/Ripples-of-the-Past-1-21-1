@@ -2,6 +2,7 @@ package com.github.standobyte.jojoimpl.stands.crazydiamond;
 
 import java.util.Collections;
 
+import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 import com.github.standobyte.jojo.init.ModItemDataComponents;
@@ -14,14 +15,18 @@ import com.github.standobyte.jojo.powersystem.entityaction.ActionPhase;
 import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInstance;
 import com.github.standobyte.jojo.powersystem.entityaction.type.EntityActionType;
 import com.github.standobyte.jojo.powersystem.standpower.StandPower;
+import com.github.standobyte.jojo.powersystem.standpower.StandUtil;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntityAbility;
+import com.github.standobyte.jojo.subsystems.entity_grab.LivingComponentGrab;
 import com.github.standobyte.jojo.subsystems.itemtracking.OriginalItemPosComponent;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.brokenblocks.BrokenBlocksChunkData;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.brokenblocks.CDBlocksRestoredPacket;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.brokenblocks.PrevBlockInfo;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -47,7 +52,7 @@ public class CrazyDAnchorBlockAbility extends StandEntityAbility {
 		return ConditionCheck.noMessage(anchor != null);
 	}
 	
-	public static record FoundAnchor(LivingEntity entity, InteractionHand hand, 
+	public static record FoundAnchor(@Nonnull LivingEntity entity, InteractionHand hand, 
 			ItemStack item, OriginalItemPosComponent itemComponent) {}
 	
 	@Nullable
@@ -139,7 +144,9 @@ public class CrazyDAnchorBlockAbility extends StandEntityAbility {
 						// TODO sounds
 						// TODO particles on the item itself
 						PacketDistributor.sendToPlayersTrackingChunk(serverLevel, new ChunkPos(blockPos), 
-								new CDBlocksRestoredPacket(Collections.singletonList(blockPos), Collections.emptyList()));
+								new CDBlocksRestoredPacket(
+										Collections.singletonList(blockPos), 
+										Collections.singletonList(anchor.entity.getId())));
 					}
 					else {
 						setPhaseStart(ActionPhase.RECOVERY);
@@ -152,7 +159,33 @@ public class CrazyDAnchorBlockAbility extends StandEntityAbility {
 	}
 	
 	public static Entity entityToMove(Entity itemHolderEntity) {
-		return itemHolderEntity.getRootVehicle();
+		if (itemHolderEntity.isPassenger()) {
+			//Vec3 prevVec = itemHolderEntity.position();
+			itemHolderEntity.stopRiding();
+			//itemHolderEntity.teleportTo(prevVec.x, prevVec.y, prevVec.z);
+		}
+		
+		if (itemHolderEntity instanceof LivingEntity living) {
+			LivingEntity grabber = LivingComponentGrab.getEntityGrabbing(living);
+			if (grabber != null) {
+				living = StandUtil.getStandUser(grabber);
+			}
+			else {
+				living = StandUtil.getStandUser(living);
+				grabber = LivingComponentGrab.getEntityGrabbing(living);
+				if (grabber != null) {
+					living = StandUtil.getStandUser(grabber);
+				}
+			}
+			itemHolderEntity = living;
+		}
+
+		if (itemHolderEntity.isPassenger()) {
+			//Vec3 prevVec = itemHolderEntity.position();
+			itemHolderEntity.stopRiding();
+			//itemHolderEntity.teleportTo(prevVec.x, prevVec.y, prevVec.z);
+		}
+		return itemHolderEntity;
 	}
 	
 	public static boolean isCloseToAnchorPos(Entity entity, Vec3 pos) {
@@ -162,6 +195,7 @@ public class CrazyDAnchorBlockAbility extends StandEntityAbility {
 	public static void moveWithAnchor(Entity entity, Vec3 pos) {
     	entity.setDeltaMovement(pos.subtract(entity.position()).normalize().scale(0.75));
         entity.fallDistance = 0;
-        entity.hurtMarked = true;
+        //entity.hurtMarked = true; // DOESN'T WORK ON PLAYERS EITHER!!!!! (only when you release the button)
+        ((ServerChunkCache) entity.level().getChunkSource()).broadcastAndSend(entity, new ClientboundSetEntityMotionPacket(entity));
 	}
 }

@@ -463,6 +463,7 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 									}
 									
 									if (entity != null && entity.isAlive()) {
+										int originalEntityId = entity.getId();
 										entity = CrazyDAnchorBlockAbility.entityToMove(entity);
 										Vec3 posD = Vec3.atCenterOf(targetBlockPos);
 						                boolean isCloseToAnchorPos = CrazyDAnchorBlockAbility.isCloseToAnchorPos(entity, posD);
@@ -473,7 +474,7 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 						                placeBlockNow &= isCloseToAnchorPos;
 										itemsSource.add(0, actualItem);
 										// TODO if it's a living entity, only add particles to the item itself
-										result.entitiesFixParticles.add(entity.getId());
+										result.entitiesFixParticles.add(originalEntityId);
 									}
 								}
 								
