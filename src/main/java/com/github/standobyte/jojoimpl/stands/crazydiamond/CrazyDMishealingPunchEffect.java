@@ -219,11 +219,11 @@ public class CrazyDMishealingPunchEffect extends StandEffectInstance implements 
 			}
 
 			// particles on Crazy Diamond's fist
-			addParticlesOnFist(this, tickDelta, clientParticlesArm);
+			addParticlesOnFist(this, tickDelta, clientParticlesArm, HumanoidArm.LEFT);
 		}
 	}
 	
-	public static void addParticlesOnFist(StandEffectInstance effect, float tickDelta, TickDeltaCounter counter) {
+	public static void addParticlesOnFist(StandEffectInstance effect, float tickDelta, TickDeltaCounter counter, HumanoidArm punchingArm) {
 		if (ClientGlobals.canSeeStands && effect.standAction != null && !effect.standAction.isOver() && effect.standAction.getPhase() != ActionPhase.RECOVERY) {
 			StandEntity standEntity = StandUtil.getSummonedStand(effect.getUserPower());
 			if (standEntity != null) {
@@ -241,7 +241,6 @@ public class CrazyDMishealingPunchEffect extends StandEffectInstance implements 
 							(random.nextDouble() - 0.5) * scaleY,
 							(random.nextDouble() - 0.5) * scaleZ);
 					
-					HumanoidArm punchingArm = HumanoidArm.LEFT;
 					Vec3 handPos = ModelUtil.getModelPartPos(standEntity, 
 							punchingArm == HumanoidArm.RIGHT ? "right_arm_bend" : "left_arm_bend", 
 							offset);

@@ -18,6 +18,7 @@ import com.github.standobyte.jojo.config.RotpConfig.Common;
 import com.github.standobyte.jojo.core.JojoMod;
 import com.github.standobyte.jojo.customobjects.explosion.CustomExplosion;
 import com.github.standobyte.jojo.network.s2c.BrokenBlocksParticlesAndSoundsPacket;
+import com.github.standobyte.jojo.network.s2c.EntitySyncMotionBypassingPacket;
 import com.github.standobyte.jojo.network.s2c.TrResetDeathTimePacket;
 import com.github.standobyte.jojo.powersystem.standpower.StandUtil;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
@@ -207,6 +208,12 @@ public class JojoModUtil {
 
 	public static Iterable<Entity> getAllEntities(Level level) {
 		return level.isClientSide() ? ((ClientLevel) level).entitiesForRendering() : ((ServerLevel) level).getAllEntities();
+	}
+	
+	
+	public static void forceSyncMotion(Entity entity) {
+		PacketDistributor.sendToPlayersTrackingEntityAndSelf(entity, 
+				new EntitySyncMotionBypassingPacket(entity.getId(), entity.getDeltaMovement()));
 	}
 
 
