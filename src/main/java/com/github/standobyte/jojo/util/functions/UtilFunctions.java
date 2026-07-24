@@ -33,7 +33,7 @@ public class UtilFunctions {
 	public static ResourceLocation getItemId(ItemStack item) {
 		return getId(item.getItemHolder());
 	}
-
+	
 	@Nullable
 	public static ResourceLocation getId(Holder<?> holder) {
         return holder.unwrapKey().map(key -> key.location()).orElse(null);

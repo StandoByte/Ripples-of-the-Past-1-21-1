@@ -273,11 +273,12 @@
   "jojo_ripples.story_part.p4": "Diamond is Unbreakable",
   "jojo_ripples.story_part.p5": "Golden Wind",
   "jojo_ripples.story_part.p6": "Stone Ocean",
-  "jojo_ripples.story_part.p7": "Steel Ball Run",
+  "jojo_ripples.story_part.p7": "§4§lS§rteel §4§lB§rall §4§lR§run",
   "jojo_ripples.story_part.p8": "JoJolion",
   "jojo_ripples.story_part.p9": "The JOJOLands",
 
   "jojo_ripples.menu.player.clothes": "Одежда (WIP)",
+  "jojo_ripples.menu.player.clothes.cur_character": "Персонаж из ДжоДжо: %s",
   "block.jojo_ripples.sewing_machine": "Швейная машинка (WIP)",
   "item.jojo_ripples.sewing_needle": "Швейная игла",
   "item.jojo_ripples.mannequin": "Манекен",
@@ -352,6 +353,8 @@
   "jojo_ripples.menu.stand.info": "Информация о Стенде",
   "jojo_ripples.menu.stand.skills": "Навыки",
   "jojo_ripples.menu.stand.toggles": "Переключатели",
+  
+  "jojo_ripples.asset_credits": "Создал(и): %s",
   
   "jojo_ripples.stand_toggles.destroy_blocks": "Добыча блоков",
   "jojo_ripples.stand_toggles.stand_pick_up_items": "Подбор предметов",
@@ -552,6 +555,12 @@
   "jojo_ripples.skill.time_stop.desc": "Ваш Стенд останавливает ход времени на короткий промежуток, позволяя только вам свободно совершать действия, пока время заморожено.",
   "jojo_ripples.skill.time_stop.controls": "Особая способность",
   "jojo_ripples.ability.time_stop": "Time Stop (%ss)",
+  
+  "jojo_ripples.vl_subtitle.star_platinum": "『Star Platinum!』",
+  "jojo_ripples.vl_subtitle.star_finger": "『Звёздный палец!』",
+  "jojo_ripples.vl_subtitle.star_platinum_the_world": "『Star Platinum, The World!』",
+  "jojo_ripples.vl_subtitle.time_resumes.dasu": "Время возобновило свой ход.",
+  "jojo_ripples.vl_subtitle.time_resumes.hajimeta": "Время возобновило свой ход.",
   
   
   "stand.jojo_ripples.the_world": "The World",

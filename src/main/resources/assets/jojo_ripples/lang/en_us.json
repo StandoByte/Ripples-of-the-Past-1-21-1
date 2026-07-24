@@ -274,11 +274,12 @@
   "jojo_ripples.story_part.p4": "Diamond is Unbreakable",
   "jojo_ripples.story_part.p5": "Golden Wind",
   "jojo_ripples.story_part.p6": "Stone Ocean",
-  "jojo_ripples.story_part.p7": "Steel Ball Run",
+  "jojo_ripples.story_part.p7": "§4§lS§rteel §4§lB§rall §4§lR§run",
   "jojo_ripples.story_part.p8": "JoJolion",
   "jojo_ripples.story_part.p9": "The JOJOLands",
   
   "jojo_ripples.menu.player.clothes": "Clothes (WIP)",
+  "jojo_ripples.menu.player.clothes.cur_character": "JoJo character: %s",
   "block.jojo_ripples.sewing_machine": "Sewing Machine (WIP)",
   "item.jojo_ripples.sewing_needle": "Sewing Needle",
   "item.jojo_ripples.mannequin": "Mannequin",
@@ -352,6 +353,8 @@
   "jojo_ripples.menu.stand.info": "Stand Info",
   "jojo_ripples.menu.stand.skills": "Skills",
   "jojo_ripples.menu.stand.toggles": "Toggles",
+  
+  "jojo_ripples.asset_credits": "Created by: %s",
   
   "jojo_ripples.stand_toggles.destroy_blocks": "Break blocks",
   "jojo_ripples.stand_toggles.stand_pick_up_items": "Pick up items",
@@ -553,6 +556,12 @@
   "jojo_ripples.skill.time_stop.controls": "Special ability",
   "jojo_ripples.ability.time_stop": "Time Stop (%ss)",
   
+  "jojo_ripples.vl_subtitle.star_platinum": "『Star Platinum!』",
+  "jojo_ripples.vl_subtitle.star_finger": "『Star Finger!』",
+  "jojo_ripples.vl_subtitle.star_platinum_the_world": "『Star Platinum, The World!』",
+  "jojo_ripples.vl_subtitle.time_resumes.dasu": "Time resumes.",
+  "jojo_ripples.vl_subtitle.time_resumes.hajimeta": "Time resumes.",
+  
   
   "stand.jojo_ripples.the_world": "The World",
   "stand.jojo_ripples.the_world.desc": "An extremely powerful close range power-type Stand, with strength and speed rivaled only by Star Platinum, and an ability to temporarily stop time for everyone except the user.",
@@ -653,6 +662,7 @@
   "effect.jojo_ripples.mishealed_face": "Mishealed Face",
   "effect.jojo_ripples.mishealed_arms": "Mishealed Arms",
   "effect.jojo_ripples.mishealed_legs": "Mishealed Legs",
+  "jojo_ripples.vl_subtitle.crazy_diamond": "『Crazy Diamond!』",
   
   
   "jojo_ripples.subtitle.life_created": "Life created",
