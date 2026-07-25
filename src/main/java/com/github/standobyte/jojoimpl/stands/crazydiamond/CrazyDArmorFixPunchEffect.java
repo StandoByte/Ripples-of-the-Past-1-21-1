@@ -29,6 +29,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 public class CrazyDArmorFixPunchEffect extends StandEffectInstance {
+	protected int healTimer = -1;
 	protected boolean clPlayedSound = false;
 	protected SoundSource clSoundSource;
 	protected StandInstance clSoundStandSkin;
@@ -62,6 +63,7 @@ public class CrazyDArmorFixPunchEffect extends StandEffectInstance {
 					ItemTracker.onTrackedItemEquipped(targetLiving, wornArmor, itemTracker, slot);
 					itemTrackerId = itemTracker.trackerId;
 					setTargetEntity(targetLiving);
+					healTimer = 20;
 					break;
 				}
 			}
@@ -95,30 +97,34 @@ public class CrazyDArmorFixPunchEffect extends StandEffectInstance {
 					remove();
 					return;
 				}
+
 				
-				Entity itemEntity = itemTracker.getAtEntity(level);
-				if (itemEntity != null) {
-					Vec3 vecToStand = stand.getEyePosition().subtract(itemEntity.getEyePosition());
-					// FIXME
-					/*
-					 * make a better way to detect when to stop the effect
-					 * fix the overshooting
-					 * remove the tracker when the effect ends
-					 * fix the tracker being null half the time
-					 * 
-					 * temporary durability reduction on the item
-					 * an "armor piece" in CD's arm while it's being fixed
-					 * particles on the item being fixed
-					 */
-					if (vecToStand.lengthSqr() <= 0.25) {
-						remove();
-						return;
+				if (healTimer > 0) {
+					healTimer--;
+				}
+				else if (healTimer == 0) {
+					Entity itemEntity = itemTracker.getAtEntity(level);
+					if (itemEntity != null) {
+						Vec3 vecToStand = stand.getEyePosition().subtract(itemEntity.getEyePosition());
+						// FIXME
+						/*
+						 * make a better way to detect when to stop the effect
+						 * fix the overshooting
+						 * 
+						 * temporary durability reduction on the item
+						 * an "armor piece" in CD's arm while it's being fixed
+						 * particles on the item being fixed
+						 */
+						if (vecToStand.lengthSqr() <= 0.25) {
+							remove();
+							return;
+						}
+						Vec3 motionVec = vecToStand.normalize().scale(CrazyDAnchorBlockAbility.MOVEMENT_SPEED);
+						itemEntity.setDeltaMovement(motionVec);
+						itemEntity.hurtMarked = true;
+						itemEntity.fallDistance = 0;
+						JojoModUtil.forceSyncMotion(itemEntity);
 					}
-					Vec3 motionVec = vecToStand.normalize().scale(CrazyDAnchorBlockAbility.MOVEMENT_SPEED);
-					itemEntity.setDeltaMovement(motionVec);
-					itemEntity.hurtMarked = true;
-					itemEntity.fallDistance = 0;
-					JojoModUtil.forceSyncMotion(itemEntity);
 				}
 			}
 		}
@@ -154,12 +160,20 @@ public class CrazyDArmorFixPunchEffect extends StandEffectInstance {
 
 	@Override
 	protected void stop() {
-		if (level.isClientSide() && clPlayedSound && clSoundSource != null && clSoundStandSkin != null) {
-			LivingEntity targetEntity = getTargetLiving();
-			if (targetEntity != null && targetEntity.isAlive()) {
-				ClientsideSoundsHelper.playNonVanillaClassSound(new EntityLingeringSoundInstance(ClientsideSoundsHelper.withStandSkin(
-						ModSoundEvents.CRAZY_DIAMOND_FIX_ENDED.get(), clSoundStandSkin), 
-						clSoundSource, 1, 1, targetEntity, level));
+		if (!level.isClientSide()) {
+			if (itemTrackerId != null) {
+				ItemTracking itemTracking = ItemTracking.getItemTracking(level);
+				itemTracking.stopTracking(itemTrackerId, ((ServerLevel) level));
+			}
+		}
+		else {
+			if (clPlayedSound && clSoundSource != null && clSoundStandSkin != null) {
+				LivingEntity targetEntity = getTargetLiving();
+				if (targetEntity != null && targetEntity.isAlive()) {
+					ClientsideSoundsHelper.playNonVanillaClassSound(new EntityLingeringSoundInstance(ClientsideSoundsHelper.withStandSkin(
+							ModSoundEvents.CRAZY_DIAMOND_FIX_ENDED.get(), clSoundStandSkin), 
+							clSoundSource, 1, 1, targetEntity, level));
+				}
 			}
 		}
 	}
@@ -180,6 +194,7 @@ public class CrazyDArmorFixPunchEffect extends StandEffectInstance {
 		if (itemTrackerId != null) {
 			nbt.putUUID("ItemTrackerId", itemTrackerId);
 		}
+		nbt.putInt("HealTimer", healTimer);
 	}
 
 	@Override
@@ -188,6 +203,7 @@ public class CrazyDArmorFixPunchEffect extends StandEffectInstance {
 		if (nbt.hasUUID("ItemTrackerId")) {
 			itemTrackerId = nbt.getUUID("ItemTrackerId");
 		}
+		healTimer = nbt.getInt("HealTimer");
 	}
 
 }
