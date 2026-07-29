@@ -11,6 +11,7 @@ import com.github.standobyte.jojo.client.entityanim.LivingAnimState;
 import com.github.standobyte.jojo.client.entityanim.RotpAnimDefinition;
 import com.github.standobyte.jojo.client.entityanim.RotpAnimDefinition.AnimWithId;
 import com.github.standobyte.jojo.client.entityanim.barrage.BarrageSwings;
+import com.github.standobyte.jojo.client.entityanim.humanoid_bend.HumanoidModelPartsWithBends;
 import com.github.standobyte.jojo.client.entityanim.molang.AnimMolangQuery.AnimMolangVariables;
 import com.github.standobyte.jojo.client.entityanim.pose.AnimFramePose;
 import com.github.standobyte.jojo.client.entityanim.pose.AnimatedEntity;
@@ -22,6 +23,10 @@ import com.github.standobyte.jojo.client.util.functions.ClientUtil;
 import com.github.standobyte.jojo.core.JojoMod;
 import com.github.standobyte.jojo.event.client.ModClientEventHooks;
 import com.github.standobyte.jojo.event.client.ReplacePlayerModelEvent;
+import com.github.standobyte.jojo.init.ModSpecialActions;
+import com.github.standobyte.jojo.mechanics.jojopose.resource.ClientJojoPoseLoader;
+import com.github.standobyte.jojo.mechanics.jojopose.resource.JojoPose;
+import com.github.standobyte.jojo.mechanics.jojopose.resource.JojoPoseAnimSet2;
 import com.github.standobyte.jojo.powersystem.entityaction.ActionAnimIdentifier;
 import com.github.standobyte.jojo.powersystem.entityaction.ActionPhase;
 import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInstance;
@@ -35,7 +40,6 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.TickRateManager;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -92,7 +96,7 @@ public class PreFrameEntityRenderCallback {
 		}
 
 		List<RotpAnimDefinition> animsPre = null;
-		RotpAnimDefinition anim;
+		RotpAnimDefinition anim = null;
 		if (stand != null) {
 			StandSkin standSkin = StandSkinsLoader.getInstance().getSkin(stand);
 			boolean isGrabbing = LivingComponentGrab.getEntityGrabbedBy(stand) != null;
@@ -115,24 +119,39 @@ public class PreFrameEntityRenderCallback {
 				stand.nonIdlePoseTimeStamp = stand.tickCount;
 			}
 			
-			if (!stand.clientStuff.summonAnimStopped && !animVariables.animId.isIdle) {
-				stand.clientStuff.summonAnimStopped = true;
-			}
-
-			AnimWithId animPossiblyReplaced = getStandAnim(standSkin, animVariables.animId, idleAnim, 
-					!stand.clientStuff.summonAnimStopped ? stand.summonPoseRandomByte : -1, animVariables.time);
+			AnimWithId standSummonAnim = getCurSummonAnimAndAdjustFreezeTime(stand, standSkin, animVariables);
+			AnimWithId animPossiblyReplaced = standSummonAnim != null ? standSummonAnim : getStandAnim(standSkin, animVariables.animId, idleAnim);
 			anim = animPossiblyReplaced.anim;
 			animVariables.animId = animPossiblyReplaced.animId;
 			animsPre = standSkin.getStandAlwaysAnimations();
 			
-			if (!stand.clientStuff.summonAnimStopped && !animVariables.animId.isSummon) {
+			if (!stand.clientStuff.summonAnimStopped && standSummonAnim == null) {
 				stand.clientStuff.summonAnimStopped = true;
 			}
 		}
 		else {
-			anim = getPlayerAnim(animVariables.animSet, animVariables.animId);
+			if (animVariables.animFromJojoPosesLoader) {
+				if (animVariables.animSet != null && animVariables.animId != null) {
+					JojoPoseAnimSet2 animSet = ClientJojoPoseLoader.getInstance().getAnimSet(animVariables.animSet);
+					if (animSet != null) {
+						JojoPose pose = animSet.getPose(animVariables.animId.name);
+						if (pose != null) {
+							anim = pose.anim;
+						}
+					}
+				}
+			}
+			else {
+				if (animVariables.animSet != null && animVariables.animId != null) {
+					AnimationSet animSet = AnimationLoader.getInstance().getAnimSet(animVariables.animSet);
+					if (animSet != null) {
+						anim = animSet.getNamedAnim(animVariables.animId);
+					}
+				}
+			}
 		}
 		
+		boolean adjustComplexBends = false;
 		if (model instanceof PlayerModel playerModel) {
 			ReplacePlayerModelEvent event = ModClientEventHooks.preRenderReplacePlayerModel(
 					living, renderer, partialTick, animVariables);
@@ -140,6 +159,7 @@ public class PreFrameEntityRenderCallback {
 			if (event.animation != null) {
 				anim = event.animation;
 			}
+			adjustComplexBends = event.replacingModel == null;
 		}
 		
 		AnimFramePose pose = AnimFramePose.reused.clear();
@@ -157,6 +177,9 @@ public class PreFrameEntityRenderCallback {
 			anim.calcAnimPose(pose, timeSeconds, 1, 
 					AnimMolangVariables.extract(living, partialTick), 
 					actionComponent != null ? actionComponent.clPrevPunchPose : null);
+			if (adjustComplexBends) {
+				HumanoidModelPartsWithBends.adjustComplexBends(pose);
+			}
 			
 			if (newFrame) {
 				BarrageSwings barrageSwings = EntityActionRenderState.getBarrageSwings(living);
@@ -166,7 +189,7 @@ public class PreFrameEntityRenderCallback {
 			}
 			
 			if (JojoMod.config.getClient().standMotionTilt.getAsBoolean() && stand != null
-					&& (animVariables.animId == null || !animVariables.animId.isSummon)) {
+					&& stand.clientStuff.summonAnimStopped) {
 				// XXX interpolate motion tilt from summon pose
 				// FIXME save the pose without motion tilt separately (fixes punch combo interpolation)
 				if (renderer instanceof StandEntityRenderer standEntityRenderer) {
@@ -185,43 +208,95 @@ public class PreFrameEntityRenderCallback {
 		return null;
 	}
 	
-	public static RotpAnimDefinition getPlayerAnim(ResourceLocation animSetPath, ActionAnimIdentifier animId) {
-		if (animSetPath != null && animId != null) {
-			AnimationSet animSet = AnimationLoader.getInstance().getAnimSet(animSetPath);
-			if (animSet != null) {
-				RotpAnimDefinition anim = animSet.getNamedAnim(animId);
-				return anim;
+	@Nullable
+	private static AnimWithId getCurSummonAnimAndAdjustFreezeTime(StandEntity stand, StandSkin standSkin, LivingAnimState animVariables) {
+		if (!stand.clientStuff.summonAnimStopped) {
+			if (!animVariables.animId.isIdle) {
+				stand.clientStuff.summonAnimStopped = true;
 			}
+			else {
+				EntityActionInstance userJojoPose = null;
+				LivingEntity user = stand.getUser();
+				if (user != null) {
+					var userAction = LivingComponentAction.getCurEntityAction(user);
+					if (userAction != null && userAction.ability == ModSpecialActions.JOJO_POSE.get()) {
+						userJojoPose = userAction;
+					}
+				}
+				
+				AnimWithId standSummonAnim = null;
+				
+				if (stand.clientStuff.specificSummonAnim != null) {
+					standSummonAnim = stand.clientStuff.specificSummonAnim;
+				}
+				else if (userJojoPose != null) {
+					ActionAnimIdentifier specificAnimFromUserPose = null;
+					JojoPoseAnimSet2 userPoseAnimSet = ClientJojoPoseLoader.getInstance().getAnimSet(userJojoPose.getEntityAnimSet());
+					if (userPoseAnimSet != null) {
+						JojoPose jojoPose = userPoseAnimSet.getPose(userJojoPose.getEntityAnim().name);
+						if (jojoPose != null) {
+							specificAnimFromUserPose = jojoPose.standSummonPose;
+						}
+					}
+					
+					if (specificAnimFromUserPose != null) {
+						standSummonAnim = getStandAnim(standSkin, specificAnimFromUserPose, null);
+						if (standSummonAnim != null) {
+							stand.clientStuff.specificSummonAnim = standSummonAnim;
+						}
+					}
+				}
+				
+				if (standSummonAnim == null) {
+					standSummonAnim = getStandSummonAnim(standSkin, stand.summonPoseRandomByte);
+				}
+				
+				if (standSummonAnim != null) {
+					boolean freezeAtSummonPose = userJojoPose != null;
+					if (freezeAtSummonPose && !standSummonAnim.anim.poses.isEmpty()) {
+						float freezeAtSummonPoseTimestamp = standSummonAnim.anim.poses.values().iterator().next().timeInSeconds() * 20;
+						
+						if (animVariables.time > freezeAtSummonPoseTimestamp) {
+							stand.clientStuff.freezeAtSummonPoseTime = animVariables.time - freezeAtSummonPoseTimestamp;
+						}
+					}
+					
+					if (stand.clientStuff.freezeAtSummonPoseTime > 0) {
+						animVariables.time -= stand.clientStuff.freezeAtSummonPoseTime;
+					}
+					
+					if (standSummonAnim.anim.lengthInSeconds * 20 > animVariables.time) {
+						return standSummonAnim;
+					}
+				}
+			}
+		}
+		
+		return null;
+	}
+	
+	
+	@Nullable
+	public static AnimWithId getStandSummonAnim(StandSkin skin, int index) {
+		AnimVariantsList summonAnims = skin.getStandAnimations("summon");
+		if (summonAnims != null) {
+			index %= summonAnims.anims.size();
+			RotpAnimDefinition summonAnim = summonAnims.get(index);
+			return AnimWithId.with(ActionAnimIdentifier.getOrCreate("summon", index), summonAnim);
 		}
 		return null;
 	}
 	
-	public static AnimWithId getStandAnim(StandSkin skin, ActionAnimIdentifier animId, ActionAnimIdentifier curIdleAnim) {
-		return getStandAnim(skin, animId, curIdleAnim, -1, 0);
-	}
-	
-	public static AnimWithId getStandAnim(StandSkin skin, ActionAnimIdentifier animId, ActionAnimIdentifier curIdleAnim, 
-			int doSummonAnim, float ticks) {
+	public static AnimWithId getStandAnim(StandSkin skin, ActionAnimIdentifier animId, ActionAnimIdentifier defaultAnim) {
 		if (skin != null) {
-			if (doSummonAnim >= 0 && animId == curIdleAnim) {
-				AnimVariantsList summonAnims = skin.getStandAnimations("summon");
-				if (summonAnims != null) {
-					int index = doSummonAnim % summonAnims.anims.size();
-					RotpAnimDefinition summonAnim = summonAnims.get(index);
-					if (summonAnim.lengthInSeconds * 20 > ticks) {
-						return AnimWithId.with(ActionAnimIdentifier.getOrCreate("summon", index).setSummon(), summonAnim);
-					}
-				}
-			}
-			
 			if (animId != null) {
 				RotpAnimDefinition anim = skin.getStandAnimation(animId);
 				if (anim != null) {
 					return AnimWithId.with(animId, anim);
 				}
-				else {
-					anim = skin.getStandAnimation(curIdleAnim);
-					return AnimWithId.with(curIdleAnim, anim);
+				else if (defaultAnim != null) {
+					anim = skin.getStandAnimation(defaultAnim);
+					return AnimWithId.with(defaultAnim, anim);
 				}
 			}
 		}

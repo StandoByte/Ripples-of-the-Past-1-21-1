@@ -15,12 +15,12 @@ import org.joml.Vector3f;
 import com.github.standobyte.jojo.client.entityanim.action.AnimActionPhase;
 import com.github.standobyte.jojo.client.entityanim.action.AnimInstructionTimelines;
 import com.github.standobyte.jojo.client.entityanim.action.AnimObjTimeline;
+import com.github.standobyte.jojo.client.entityanim.humanoid_bend.HumanoidModelPartsWithBends;
 import com.github.standobyte.jojo.client.entityanim.molang.AnimMolangQuery;
 import com.github.standobyte.jojo.client.entityanim.molang.AnimMolangQuery.AnimMolangVariables;
 import com.github.standobyte.jojo.client.entityanim.molang.animelement.AnimationChannelQuery;
 import com.github.standobyte.jojo.client.entityanim.molang.animelement.IAnimationChannel;
 import com.github.standobyte.jojo.client.entityanim.molang.animelement.KeyframeQuery;
-import com.github.standobyte.jojo.client.entityanim.playerbend.PlayerModelBends;
 import com.github.standobyte.jojo.client.entityanim.pose.AnimFramePose;
 import com.github.standobyte.jojo.client.entityanim.pose.AnimFramePose.ModelPartFrame;
 import com.github.standobyte.jojo.client.entityrender.HiddenModelPartsUtil;
@@ -33,6 +33,7 @@ import com.github.standobyte.jojo.util.functions.MathUtil;
 import com.github.standobyte.jojo.util.objects_java.OptionalFloat;
 import com.github.standobyte.v1_21_4_stuff.OldPlayerModelJank;
 import com.github.standobyte.v1_21_4_stuff.missingmethods.Model_1_21_2plus;
+import com.github.standobyte.v1_21_4_stuff.renderstate.EntityRenderState;
 import com.google.common.collect.Maps;
 
 import it.unimi.dsi.fastutil.floats.Float2ObjectArrayMap;
@@ -49,8 +50,6 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 
 public class RotpAnimDefinition {
-	public static record SavedPose(AnimFramePose pose, boolean addToStandInfoScreen) {}
-	
 	public final float lengthInSeconds;
 	public final OptionalFloat loopBackTo;
 	protected final Map<String, List<IAnimationChannel>> boneAnimations;
@@ -88,7 +87,7 @@ public class RotpAnimDefinition {
 				float timestamp = timestampEntry.getFloatValue();
 				AnimFramePose frame = new AnimFramePose();
 				this.calcAnimPose(frame, timestamp, 1, null, null);
-				this.poses.put(poseName, new SavedPose(frame, addToStandInfoScreen));
+				this.poses.put(poseName, new SavedPose(frame, timestamp, addToStandInfoScreen));
 			}
 		}
 		this.__postInitData = postInit;
@@ -124,6 +123,9 @@ public class RotpAnimDefinition {
 				poses);
 		return copy;
 	}
+	
+	protected static record _PoseNameInit(String name, boolean isCoolPose) {}
+	public static record SavedPose(AnimFramePose pose, float timeInSeconds, boolean addToStandInfoScreen) {}
 
 
 	public AnimFramePose calcAnimPose(float seconds, float animSpeed,
@@ -151,26 +153,24 @@ public class RotpAnimDefinition {
 		}
 	}
 	
+	public static void animateVanillaHumanoid(Model rigModel, HumanoidModel<?> vanillaModel, AnimFramePose frame) {
+		HumanoidModelPartsWithBends.beforePlayerAnim(vanillaModel);
+		EntityRenderState.resetPose(rigModel);
+		animate(rigModel, frame);
+		OldPlayerModelJank._onAnimate(vanillaModel);
+	}
+	
 	public static void animate(Model model, AnimFramePose frame) {
-		HumanoidModel<?> humanoidModelCast = model instanceof HumanoidModel __ ? __ : null;
 		Model_1_21_2plus backportModelCast = (Model_1_21_2plus) model;
 		ModelWithExtraFeatures rotpModelCast = (ModelWithExtraFeatures) model;
 		
-		if (humanoidModelCast != null) {
-			PlayerModelBends.beforePlayerAnim(humanoidModelCast);
-		}
-		
 		for (var modelPartEntry : frame.pose.entrySet()) {
 			String modelPartName = modelPartEntry.getKey();
-			ModelPart modelPart = getModelPart(modelPartName, model, humanoidModelCast, backportModelCast);
+			ModelPart modelPart = getModelPart(modelPartName, model, backportModelCast);
 			if (modelPart != null) {
 				HiddenModelPartsUtil.onAnimate(rotpModelCast, modelPart);
 				modelPartEntry.getValue().apply(modelPart);
 			}
-		}
-		
-		if (humanoidModelCast != null) {
-			OldPlayerModelJank._onAnimate(humanoidModelCast);
 		}
 	}
 
@@ -199,13 +199,7 @@ public class RotpAnimDefinition {
 	}
 	
 
-	public static ModelPart getModelPart(String animBoneName, Model model, @Nullable HumanoidModel<?> humanoidModelCast, @Nullable Model_1_21_2plus rotpModelCast) {
-		if (humanoidModelCast != null) {
-			ModelPart playerModelPart = PlayerModelBends.getModelPartForPlayerAnim(humanoidModelCast, animBoneName);
-			if (playerModelPart != null) {
-				return playerModelPart;
-			}
-		}
+	public static ModelPart getModelPart(String animBoneName, Model model, Model_1_21_2plus rotpModelCast) {
 		if (rotpModelCast != null) {
 			Optional<ModelPart> modelPart = rotpModelCast.jojo_ripples$getAnyDescendantWithName(animBoneName);
 			if (modelPart.isPresent()) return modelPart.get();

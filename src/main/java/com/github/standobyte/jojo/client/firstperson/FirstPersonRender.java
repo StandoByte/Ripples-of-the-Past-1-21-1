@@ -2,17 +2,19 @@ package com.github.standobyte.jojo.client.firstperson;
 
 import java.util.List;
 
+import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 import org.joml.Matrix4f;
 
-import com.github.standobyte.jojo.client.entityanim.RotpAnimDefinition;
+import com.github.standobyte.jojo.client.entityanim.IHumanoidAnimModel;
 import com.github.standobyte.jojo.client.entityanim.pose.AnimFramePose;
 import com.github.standobyte.jojo.client.entityanim.pose.AnimatedEntity;
+import com.github.standobyte.jojo.client.entityrender.ModelUtil;
 import com.github.standobyte.jojo.client.entityrender.stand.HumanoidPart;
 import com.github.standobyte.jojo.client.entityrender.stand.StandEntityRenderState;
 import com.github.standobyte.jojo.client.entityrender.stand.StandEntityRenderer;
-import com.github.standobyte.jojo.core.JojoMod;
+import com.github.standobyte.jojo.mechanics.clothes.client.layer.HumanoidClothesLayer;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
 import com.github.standobyte.jojo.subsystems.entity_possessionv2.LivingComponentPossession;
 import com.github.standobyte.jojo.subsystems.entity_puppetcontrol.client.ClientEntityController;
@@ -34,6 +36,8 @@ import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
@@ -75,9 +79,6 @@ public class FirstPersonRender {
 	 */
 	public static boolean onFirstPersonRender(Minecraft mc, float partialTick, PoseStack poseStack, BufferSource bufferSource, int light) {
 		Entity povEntity = mc.cameraEntity;
-		if (!JojoMod.disableDevStuff() && (povEntity == null || povEntity == mc.player)) {
-			return renderPlayer1stPersonAnim(mc, mc.player, partialTick, poseStack, bufferSource, light);
-		}
 
 		ClientEntityController curController = ClientEntityController.getInstance();
 		Entity possessed = LivingComponentPossession.getEntityPossessedBy(mc.player);
@@ -85,139 +86,165 @@ public class FirstPersonRender {
 		boolean mechanicFromThisMod = 
 				curController != null && curController.entity == povEntity
 				|| possessed != null && possessed == povEntity;
-		// That means it's not our problem to deal with, or else we could accidentally mess with other mods
-		if (!mechanicFromThisMod) return false;
-
-		EntityRenderer<?> renderer = mc.getEntityRenderDispatcher().getRenderer(povEntity);
-		switch (renderer) {
-			case StandEntityRenderer standRenderer -> {
-				StandEntity entity = (StandEntity) povEntity;
-				StandEntityRenderState renderState = standRenderer.createRenderState(entity, partialTick);
-				renderState.visibleParts = HumanoidPart.reduce(renderState.visibleParts, HumanoidPart.ARMS_ONLY);
-				renderState.mayObstructView = false;
-				renderState.doScalingFromStandSkin = false;
-
-				poseStack.pushPose();
-				poseStack.mulPose(Axis.XP.rotationDegrees(renderState.xRot));
-				poseStack.mulPose(Axis.YP.rotationDegrees(180 + renderState.bodyRot));
-				poseStack.translate(0, -povEntity.getEyeHeight(), 0);
-				// standRenderer.render(renderState, poseStack, bufferSource, packedLight);
-				standRenderer.render(entity, renderState, 0, partialTick, poseStack, bufferSource, light);
-				poseStack.popPose();
-
-				bufferSource.endBatch();
-			}
-			case LivingEntityRenderer livingRenderer -> {
-				// WHO WOULD HAVE THOUGHT LIVING ENTITIES OTHER THAN PLAYERS HAVE ARMS AND CAN HOLD ITEMS? NO WAY
-				// The entirety of the code below is a copypaste from ItemInHandRenderer, with methods taking a LivingEntity argument instead of using Minecraft#player
-				// AND THIS FUCKING SUCKS
-				// OOP was a mistake.
-				LivingEntity entity = (LivingEntity) povEntity;
-				float swingAnim = entity.getAttackAnim(partialTick);
-				InteractionHand swingOrMainHand = MoreObjects.firstNonNull(entity.swingingArm, InteractionHand.MAIN_HAND);
-				float xRot = Mth.lerp(partialTick, entity.xRotO, entity.getXRot());
-
-				boolean renderMainHand;
-				boolean renderOffHand;
-				boolean hasBow = instance.mainHandItem.is(Items.BOW) || instance.offHandItem.is(Items.BOW);
-				boolean hasCrossbow = instance.mainHandItem.is(Items.CROSSBOW) || instance.offHandItem.is(Items.CROSSBOW);
-				if (!hasBow && !hasCrossbow) {
-					renderMainHand = true;
-					renderOffHand = true;
-				} else if (entity.isUsingItem()) {
-					ItemStack usedItem = entity.getUseItem();
-					InteractionHand usedItemHand = entity.getUsedItemHand();
-					if (!usedItem.is(Items.BOW) && !usedItem.is(Items.CROSSBOW)) {
+		// Stand entity manual control or puppet possession - mechanics which change the POV to another entity
+		if (mechanicFromThisMod) {
+			EntityRenderer<?> renderer = mc.getEntityRenderDispatcher().getRenderer(povEntity);
+			switch (renderer) {
+				case StandEntityRenderer standRenderer -> {
+					StandEntity entity = (StandEntity) povEntity;
+					StandEntityRenderState renderState = standRenderer.createRenderState(entity, partialTick);
+					renderState.visibleParts = HumanoidPart.reduce(renderState.visibleParts, HumanoidPart.ARMS_ONLY);
+					renderState.mayObstructView = false;
+					renderState.doScalingFromStandSkin = false;
+					
+					poseStack.pushPose();
+					poseStack.mulPose(Axis.XP.rotationDegrees(renderState.xRot));
+					poseStack.mulPose(Axis.YP.rotationDegrees(180 + renderState.bodyRot));
+					poseStack.translate(0, -povEntity.getEyeHeight(), 0);
+					// standRenderer.render(renderState, poseStack, bufferSource, packedLight);
+					standRenderer.render(entity, renderState, 0, partialTick, poseStack, bufferSource, light);
+					poseStack.popPose();
+					
+					bufferSource.endBatch();
+				}
+				case LivingEntityRenderer livingRenderer -> {
+					// WHO WOULD HAVE THOUGHT LIVING ENTITIES OTHER THAN PLAYERS HAVE ARMS AND CAN HOLD ITEMS? NO WAY
+					// The entirety of the code below is a copypaste from ItemInHandRenderer, with methods taking a LivingEntity argument instead of using Minecraft#player
+					// AND THIS FUCKING SUCKS
+					// OOP was a mistake.
+					LivingEntity entity = (LivingEntity) povEntity;
+					float swingAnim = entity.getAttackAnim(partialTick);
+					InteractionHand swingOrMainHand = MoreObjects.firstNonNull(entity.swingingArm, InteractionHand.MAIN_HAND);
+					float xRot = Mth.lerp(partialTick, entity.xRotO, entity.getXRot());
+					
+					boolean renderMainHand;
+					boolean renderOffHand;
+					boolean hasBow = instance.mainHandItem.is(Items.BOW) || instance.offHandItem.is(Items.BOW);
+					boolean hasCrossbow = instance.mainHandItem.is(Items.CROSSBOW) || instance.offHandItem.is(Items.CROSSBOW);
+					if (!hasBow && !hasCrossbow) {
 						renderMainHand = true;
-						renderOffHand = !(usedItemHand == InteractionHand.MAIN_HAND && instance.offHandItem.is(Items.CROSSBOW) && CrossbowItem.isCharged(instance.offHandItem));
-					}
-					else {
-						switch (usedItemHand) {
-							case MAIN_HAND -> {
-								renderMainHand = true;
-								renderOffHand = false;
-							}
-							case OFF_HAND -> {
-								renderMainHand = false;
-								renderOffHand = true;
-							}
-							default -> throw new AssertionError();
+						renderOffHand = true;
+					} else if (entity.isUsingItem()) {
+						ItemStack usedItem = entity.getUseItem();
+						InteractionHand usedItemHand = entity.getUsedItemHand();
+						if (!usedItem.is(Items.BOW) && !usedItem.is(Items.CROSSBOW)) {
+							renderMainHand = true;
+							renderOffHand = !(usedItemHand == InteractionHand.MAIN_HAND && instance.offHandItem.is(Items.CROSSBOW) && CrossbowItem.isCharged(instance.offHandItem));
 						}
+						else {
+							switch (usedItemHand) {
+								case MAIN_HAND -> {
+									renderMainHand = true;
+									renderOffHand = false;
+								}
+								case OFF_HAND -> {
+									renderMainHand = false;
+									renderOffHand = true;
+								}
+								default -> throw new AssertionError();
+							}
+						}
+					} else {
+						renderMainHand = true;
+						renderOffHand = !(instance.mainHandItem.is(Items.CROSSBOW) && CrossbowItem.isCharged(instance.mainHandItem));
 					}
-				} else {
-					renderMainHand = true;
-					renderOffHand = !(instance.mainHandItem.is(Items.CROSSBOW) && CrossbowItem.isCharged(instance.mainHandItem));
+					
+					float xBob = Mth.lerp(partialTick, instance.xBobO, instance.xBob);
+					float yBob = Mth.lerp(partialTick, instance.yBobO, instance.yBob);
+					poseStack.mulPose(Axis.XP.rotationDegrees((entity.getViewXRot(partialTick) - xBob) * 0.1F));
+					poseStack.mulPose(Axis.YP.rotationDegrees((entity.getViewYRot(partialTick) - yBob) * 0.1F));
+					if (renderMainHand) {
+						float swingProgress = swingOrMainHand == InteractionHand.MAIN_HAND ? swingAnim : 0.0F;
+						float handHeight = 1.0F - Mth.lerp(partialTick, instance.oMainHandHeight, instance.mainHandHeight);
+						if (!ClientHooks.renderSpecificFirstPersonHand(InteractionHand.MAIN_HAND, poseStack, bufferSource, light, partialTick, xRot, swingProgress, handHeight, instance.mainHandItem))
+							instance.renderArmWithItem(entity, partialTick, xRot, InteractionHand.MAIN_HAND, 
+									swingProgress, instance.mainHandItem, handHeight, poseStack, bufferSource, light,
+									false);
+					}
+					
+					if (renderOffHand) {
+						float swingProgress = swingOrMainHand == InteractionHand.OFF_HAND ? swingAnim : 0.0F;
+						float handHeight = 1.0F - Mth.lerp(partialTick, instance.oOffHandHeight, instance.offHandHeight);
+						if (!ClientHooks.renderSpecificFirstPersonHand(InteractionHand.OFF_HAND, poseStack, bufferSource, light, partialTick, xRot, swingProgress, handHeight, instance.offHandItem))
+							instance.renderArmWithItem(entity, partialTick, xRot, InteractionHand.OFF_HAND, 
+									swingProgress, instance.offHandItem, handHeight, poseStack, bufferSource, light,
+									false);
+					}
+					
+					bufferSource.endBatch();
 				}
-
-				float xBob = Mth.lerp(partialTick, instance.xBobO, instance.xBob);
-				float yBob = Mth.lerp(partialTick, instance.yBobO, instance.yBob);
-				poseStack.mulPose(Axis.XP.rotationDegrees((entity.getViewXRot(partialTick) - xBob) * 0.1F));
-				poseStack.mulPose(Axis.YP.rotationDegrees((entity.getViewYRot(partialTick) - yBob) * 0.1F));
-				if (renderMainHand) {
-					float swingProgress = swingOrMainHand == InteractionHand.MAIN_HAND ? swingAnim : 0.0F;
-					float handHeight = 1.0F - Mth.lerp(partialTick, instance.oMainHandHeight, instance.mainHandHeight);
-					if (!ClientHooks.renderSpecificFirstPersonHand(InteractionHand.MAIN_HAND, poseStack, bufferSource, light, partialTick, xRot, swingProgress, handHeight, instance.mainHandItem))
-						instance.renderArmWithItem(entity, partialTick, xRot, InteractionHand.MAIN_HAND, 
-								swingProgress, instance.mainHandItem, handHeight, poseStack, bufferSource, light,
-								false);
-				}
-
-				if (renderOffHand) {
-					float swingProgress = swingOrMainHand == InteractionHand.OFF_HAND ? swingAnim : 0.0F;
-					float handHeight = 1.0F - Mth.lerp(partialTick, instance.oOffHandHeight, instance.offHandHeight);
-					if (!ClientHooks.renderSpecificFirstPersonHand(InteractionHand.OFF_HAND, poseStack, bufferSource, light, partialTick, xRot, swingProgress, handHeight, instance.offHandItem))
-						instance.renderArmWithItem(entity, partialTick, xRot, InteractionHand.OFF_HAND, 
-								swingProgress, instance.offHandItem, handHeight, poseStack, bufferSource, light,
-								false);
-				}
-
-				bufferSource.endBatch();
+				default -> {}
 			}
-			default -> {}
+			return true;
 		}
-
-		return true;
+		
+		// The player is the POV entity, but it has a custom action animation
+		if (povEntity instanceof LivingEntity livingEntity) {
+			AnimFramePose rotpAnimPose = ((AnimatedEntity) povEntity).jojo_ripples$getModelPose(AnimatedEntity.PoseType.FINAL);
+			if (rotpAnimPose != null) {
+				return renderPlayer1stPersonAnim(mc, livingEntity, rotpAnimPose, partialTick, poseStack, bufferSource, light);
+			}
+		}
+		
+		return false;
 	}
 	
-	public static boolean renderPlayer1stPersonAnim(Minecraft mc, LivingEntity cameraPlayer, float partialTick, PoseStack poseStack, BufferSource bufferSource, int light) {
-		if (mc.player != null && !mc.player.isInvisible()) {
-			AnimFramePose rotpAnimPose = ((AnimatedEntity) cameraPlayer).jojo_ripples$getModelPose(AnimatedEntity.PoseType.FINAL);
-			if (rotpAnimPose != null
-					&& mc.getEntityRenderDispatcher().getRenderer(cameraPlayer) instanceof LivingEntityRenderer renderer
-					&& renderer.getModel() instanceof HumanoidModel model) {
-				poseStack.pushPose();
-				
-				float f2 = Mth.lerp(partialTick, ((LocalPlayer)cameraPlayer).xBobO, ((LocalPlayer)cameraPlayer).xBob);
-				float f3 = Mth.lerp(partialTick, ((LocalPlayer)cameraPlayer).yBobO, ((LocalPlayer)cameraPlayer).yBob);
-				poseStack.mulPose(Axis.XP.rotationDegrees((cameraPlayer.getViewXRot(partialTick) - f2) * 0.1F));
-				poseStack.mulPose(Axis.YP.rotationDegrees((cameraPlayer.getViewYRot(partialTick) - f3) * 0.1F));
-				
-				model.rightArmPose = HumanoidModel.ArmPose.EMPTY;
-				model.leftArmPose = HumanoidModel.ArmPose.EMPTY;
-				model.attackTime = 0.0F;
-				model.crouching = false;
-				model.swimAmount = 0.0F;
-				model.young = false;
-				model.setupAnim(cameraPlayer, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F);
-				// FIXME (1st person anim) body rotation sometimes breaks if you do F5
-				RotpAnimDefinition.animate(model, rotpAnimPose);
-				ResourceLocation texture = renderer.getTextureLocation(cameraPlayer);
-				
-				poseStack.mulPose(Axis.XP.rotationDegrees(180.0F));
-				poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
-				poseStack.translate(0, 0.125, 0);
-				
-				model.head.visible = false;
-				model.hat.visible = false;
-				model.body.visible = false;
-				model.renderToBuffer(poseStack, bufferSource.getBuffer(RenderType.entityTranslucent(texture)), light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
-				// FIXME (1st person anim) render held items and modded layers
-				
-				poseStack.popPose();
-				bufferSource.endBatch();
-				EntityRenderState.resetPose(model);
-				return true;
+	public static boolean renderPlayer1stPersonAnim(Minecraft mc, @Nonnull LivingEntity cameraEntity, @Nonnull AnimFramePose pose, 
+			float partialTick, PoseStack poseStack, BufferSource bufferSource, int light) {
+		if (mc.getEntityRenderDispatcher().getRenderer(cameraEntity) instanceof LivingEntityRenderer renderer
+				&& renderer.getModel() instanceof HumanoidModel model) {
+			poseStack.pushPose();
+			
+			if (cameraEntity instanceof LocalPlayer playerBob) {
+				float f2 = Mth.lerp(partialTick, playerBob.xBobO, playerBob.xBob);
+				float f3 = Mth.lerp(partialTick, playerBob.yBobO, playerBob.yBob);
+				poseStack.mulPose(Axis.XP.rotationDegrees((cameraEntity.getViewXRot(partialTick) - f2) * 0.1F));
+				poseStack.mulPose(Axis.YP.rotationDegrees((cameraEntity.getViewYRot(partialTick) - f3) * 0.1F));
 			}
+			
+			model.rightArmPose = HumanoidModel.ArmPose.EMPTY;
+			model.leftArmPose = HumanoidModel.ArmPose.EMPTY;
+			model.attackTime = 0.0F;
+			model.crouching = false;
+			model.swimAmount = 0.0F;
+			model.young = false;
+			model.setupAnim(cameraEntity, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F);
+			((IHumanoidAnimModel) model).jojo_ripples$setupHumanoidPose(pose);
+			ResourceLocation texture = renderer.getTextureLocation(cameraEntity);
+			
+			poseStack.mulPose(Axis.XP.rotationDegrees(180.0F));
+			poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
+			poseStack.translate(0, 0.125, 0);
+			
+			if (model instanceof PlayerModel playerModel) {
+				if (cameraEntity instanceof AbstractClientPlayer clientPlayer) {
+					ModelUtil.setAllVisibleSetupOuterLayer(playerModel, clientPlayer);
+				}
+				HumanoidClothesLayer.beforeEntityRender(cameraEntity, model);
+			}
+
+			model.head.visible = false;
+			model.hat.visible = false;
+			model.body.visible = false;
+			
+			if (!cameraEntity.isInvisible()) {
+				model.renderToBuffer(poseStack, bufferSource.getBuffer(RenderType.entityTranslucent(texture)), light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+			}
+			
+			List<RenderLayer> layers = ((LivingLayersAccess) renderer).jojo_ripples$allLayers();
+			for (RenderLayer renderlayer : layers) {
+				if (renderlayer instanceof FirstPersonModelLayer layer) {
+					layer.renderFirstPersonAnimated(pose, poseStack, bufferSource, light, cameraEntity, renderer);
+				}
+				else if (renderlayer instanceof ItemInHandLayer itemLayer) {
+					itemLayer.render(poseStack, bufferSource, light, cameraEntity, 0, 0, partialTick, 0, 0, 0);
+				}
+			}
+			
+			poseStack.popPose();
+			bufferSource.endBatch();
+			EntityRenderState.resetPose(model);
+			return true;
 		}
 		
 		return false;
