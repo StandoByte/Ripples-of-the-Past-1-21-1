@@ -20,13 +20,12 @@ import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntityAbility;
 import com.github.standobyte.jojo.subsystems.entity_grab.LivingComponentGrab;
 import com.github.standobyte.jojo.subsystems.itemtracking.OriginalItemPosComponent;
+import com.github.standobyte.jojo.util.functions.JojoModUtil;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.brokenblocks.BrokenBlocksChunkData;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.brokenblocks.CDBlocksRestoredPacket;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.brokenblocks.PrevBlockInfo;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
-import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -192,10 +191,11 @@ public class CrazyDAnchorBlockAbility extends StandEntityAbility {
 		return entity.distanceToSqr(pos) <= 16;
 	}
 	
+	public static final double MOVEMENT_SPEED = 0.75;
 	public static void moveWithAnchor(Entity entity, Vec3 pos) {
-    	entity.setDeltaMovement(pos.subtract(entity.position()).normalize().scale(0.75));
+    	entity.setDeltaMovement(pos.subtract(entity.position()).normalize().scale(MOVEMENT_SPEED));
         entity.fallDistance = 0;
         //entity.hurtMarked = true; // DOESN'T WORK ON PLAYERS EITHER!!!!! (only when you release the button)
-        ((ServerChunkCache) entity.level().getChunkSource()).broadcastAndSend(entity, new ClientboundSetEntityMotionPacket(entity));
+        JojoModUtil.forceSyncMotion(entity);
 	}
 }

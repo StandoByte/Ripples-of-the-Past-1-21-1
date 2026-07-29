@@ -47,6 +47,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Fox;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -208,7 +209,7 @@ public class CrazyDLeaveObjectPunchEffect extends StandEffectInstance {
 	@Override
 	public void onFrame(float tickDelta) {
 		if (ClientGlobals.canSeeStands) {
-			CrazyDMishealingPunchEffect.addParticlesOnFist(this, tickDelta, clientParticlesArm);
+			CrazyDMishealingPunchEffect.addParticlesOnFist(this, tickDelta, clientParticlesArm, HumanoidArm.RIGHT);
 		}
 	}
 	

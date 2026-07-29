@@ -44,6 +44,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -502,7 +503,7 @@ public class CrazyDAngeloRockPunchEffect extends StandEffectInstance {
 	@Override
 	public void onFrame(float tickDelta) {
 		if (ClientGlobals.canSeeStands) {
-			CrazyDMishealingPunchEffect.addParticlesOnFist(this, tickDelta, clientParticlesArm);
+			CrazyDMishealingPunchEffect.addParticlesOnFist(this, tickDelta, clientParticlesArm, HumanoidArm.LEFT);
 		}
 	}
 

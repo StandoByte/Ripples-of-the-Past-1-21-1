@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
-import com.github.standobyte.jojo.client.entityrender._ModelPart$Cube;
+import com.github.standobyte.jojo.client.entityrender.parsemodel.CustomModelCube;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDAngeloRockEntity;
 import com.github.standobyte.v1_21_4_stuff.missingmethods._ModelPart$Polygon;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -61,7 +61,7 @@ public class CrazyDAngeloRockModel extends EntityModel<CrazyDAngeloRockEntity> {
 				}
 				quads[i] = _ModelPart$Polygon.create(vertices, originalQuad.normal);
 			}
-			modelPart.cubes.add(_ModelPart$Cube.fromPolygons(quads));
+			modelPart.cubes.add(CustomModelCube.fromPolygons(quads));
 		}
 		
 		allCubesByParts.put(modelPart, new ArrayList<>(modelPart.cubes));

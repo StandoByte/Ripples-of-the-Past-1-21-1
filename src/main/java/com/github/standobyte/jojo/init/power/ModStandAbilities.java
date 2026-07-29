@@ -17,6 +17,8 @@ import com.github.standobyte.jojoimpl.stands._entitybase.StandEntityPunchAbility
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDAnchorBlockAbility;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDAngeloRockPunchEffect;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDAngeloRockPunchInput;
+import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDArmorFixPunchEffect;
+import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDArmorFixPunchInput;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDBlockBulletAbility;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDBloodCutterAbility;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDHealAbility;
@@ -143,6 +145,9 @@ public final class ModStandAbilities {
 	public static final DeferredHolder<AbilityType<?>, AbilityType<CrazyDUncraftItemAbility>> CD_UNCRAFT_ITEM = ABILITY_TYPES.register(
 			"uncraft_item", key -> new AbilityType<>(key, CrazyDUncraftItemAbility::new));
 	
+	public static final DeferredHolder<AbilityType<?>, AbilityType<CrazyDArmorFixPunchInput>> CD_FIX_ARMOR_ON_PUNCH = ABILITY_TYPES.register(
+			"fix_worn_armor", key -> new AbilityType<>(key, CrazyDArmorFixPunchInput::new));
+	
 	public static final DeferredHolder<AbilityType<?>, AbilityType<CrazyDLeaveObjectPunchInput>> CD_LEAVE_OBJECT_ON_PUNCH = ABILITY_TYPES.register(
 			"leave_object", key -> new AbilityType<>(key, CrazyDLeaveObjectPunchInput::new));
 	
@@ -154,6 +159,9 @@ public final class ModStandAbilities {
 
 	public static final DeferredHolder<EntityCustomEffectType<?>, EntityCustomEffectType<DriedBloodDropsEffect>> EFFECT_CD_BLOOD_DROPS = STAND_EFFECT_TYPES.register(
 			"cd_blood_drops", key -> new EntityCustomEffectType<>(key, DriedBloodDropsEffect::new));
+
+	public static final DeferredHolder<EntityCustomEffectType<?>, EntityCustomEffectType<CrazyDArmorFixPunchEffect>> EFFECT_CD_PUNCH_ARMOR_FIX = STAND_EFFECT_TYPES.register(
+			"cd_punch_armor_fix", key -> new EntityCustomEffectType<>(key, CrazyDArmorFixPunchEffect::new));
 
 	public static final DeferredHolder<EntityCustomEffectType<?>, EntityCustomEffectType<CrazyDLeaveObjectPunchEffect>> EFFECT_CD_PUNCH_LEAVE_OBJECT = STAND_EFFECT_TYPES.register(
 			"cd_punch_leave_object", key -> new EntityCustomEffectType<>(key, CrazyDLeaveObjectPunchEffect::new));

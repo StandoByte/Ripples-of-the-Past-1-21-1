@@ -63,6 +63,7 @@ public class StandInitCrazyDiamond {
 //				.addAbility("leap", ModStandAbilities.STAND_LEAP)
 				.addAbility("bearing_shot", ModStandAbilities.BEARING_SHOT)
 
+				.addAbility("hit_armor_fix", ModStandAbilities.CD_FIX_ARMOR_ON_PUNCH)
 				.addAbility("leave_object", ModStandAbilities.CD_LEAVE_OBJECT_ON_PUNCH)
 				.addAbility("mishealing_punch", ModStandAbilities.CD_MISHEAL_ON_PUNCH)
 				.addAbility("fuse_with_rock", ModStandAbilities.CD_ANGELO_ROCK_ON_PUNCH)

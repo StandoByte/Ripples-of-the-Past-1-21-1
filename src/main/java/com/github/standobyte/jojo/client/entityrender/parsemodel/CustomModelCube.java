@@ -5,6 +5,7 @@ import java.util.Set;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import com.github.standobyte.jojo.client.entityrender.parsemodel.generic.BlockbenchMeshDefinition;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
@@ -18,6 +19,31 @@ public class CustomModelCube extends ModelPart.Cube {
 			float texScaleV, Set<Direction> visibleFaces) {
 		super(texCoordU, texCoordV, originX, originY, originZ, dimensionX, dimensionY, dimensionZ, gtowX, growY, growZ, mirror,
 				texScaleU, texScaleV, visibleFaces);
+	}
+
+	public static CustomModelCube fromPolygons(ModelPart.Polygon[] polygons) {
+		float minX = Float.MAX_VALUE;
+		float minY = Float.MAX_VALUE;
+		float minZ = Float.MAX_VALUE;
+		float maxX = -Float.MAX_VALUE;
+		float maxY = -Float.MAX_VALUE;
+		float maxZ = -Float.MAX_VALUE;
+		for (ModelPart.Polygon polygon : polygons) {
+			for (ModelPart.Vertex vertex : polygon.vertices) {
+				minX = Math.min(minX, vertex.pos.x);
+				minY = Math.min(minY, vertex.pos.y);
+				minZ = Math.min(minZ, vertex.pos.z);
+				maxX = Math.max(maxX, vertex.pos.x);
+				maxY = Math.max(maxY, vertex.pos.y);
+				maxZ = Math.max(maxZ, vertex.pos.z);
+			}
+		}
+		CustomModelCube cube = new CustomModelCube(0, 0, 
+				minX, minY, minZ, 
+				maxX - minX, maxY - minY, maxZ - minZ, 
+				0, 0, 0, false, 1, 1, BlockbenchMeshDefinition.NO_DIRECTIONAL_FACES);
+		cube.polygons = polygons;
+		return cube;
 	}
 
 	/* 
