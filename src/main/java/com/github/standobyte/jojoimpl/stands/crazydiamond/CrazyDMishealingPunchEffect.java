@@ -185,77 +185,88 @@ public class CrazyDMishealingPunchEffect extends StandEffectInstance implements 
 				if (targetEntity != null) {
 					double y0;
 					double y1;
-					double entityWidth = targetEntity.getBbWidth();
-					double entityHeight = targetEntity.getBbHeight();
 					switch (targetHitPart) {
 						case HEAD -> {
-							y0 = entityHeight * 0.75;
-							y1 = entityHeight;
+							y0 = 0.75;
+							y1 = 1;
 						}
 						case LEGS -> {
 							y0 = 0;
-							y1 = entityHeight * 0.375;
+							y1 = 0.375;
 						}
 						case TORSO_ARMS -> {
-							y0 = entityHeight * 0.375;
-							y1 = entityHeight * 0.75;
+							y0 = 0.375;
+							y1 = 0.75;
 						}
 						default -> throw new AssertionError();
 					}
 					
-					double height = y1 - y0;
-					int particleCount = clientParticlesTarget.add(tickDelta, 
-							(float) (entityWidth * entityWidth * height) * 4);
-					RandomSource random = targetEntity.getRandom();
-					Vec3 position = targetEntity.getPosition(ClientUtil.partialTick(targetEntity));
-					for (int i = 0; i < particleCount; i++) {
-						level.addParticle(ModParticles.CD_RESTORATION.get(), 
-								position.x + entityWidth * (2 * random.nextDouble() - 1), 
-								position.y + y0 + random.nextDouble() * height, 
-								position.z + entityWidth * (2 * random.nextDouble() - 1), 
-								0, 0, 0);
-					}
+					addParticlesOnLivingHeight(this, targetEntity, tickDelta, clientParticlesTarget, y0, y1);
 				}
 			}
 
 			// particles on Crazy Diamond's fist
-			addParticlesOnFist(this, tickDelta, clientParticlesArm, HumanoidArm.LEFT);
+			if (isDoingPunchWithEffect(this)) {
+				addParticlesOnFist(this, tickDelta, clientParticlesArm, HumanoidArm.LEFT);
+			}
 		}
 	}
 	
+	public static boolean isDoingPunchWithEffect(StandEffectInstance effect) {
+		return effect.standAction != null && !effect.standAction.isOver() && effect.standAction.getPhase() != ActionPhase.RECOVERY;
+	}
+	
 	public static void addParticlesOnFist(StandEffectInstance effect, float tickDelta, TickDeltaCounter counter, HumanoidArm punchingArm) {
-		if (ClientGlobals.canSeeStands && effect.standAction != null && !effect.standAction.isOver() && effect.standAction.getPhase() != ActionPhase.RECOVERY) {
-			StandEntity standEntity = StandUtil.getSummonedStand(effect.getUserPower());
-			if (standEntity != null) {
-				double scaleX = 0.25;
-				double scaleY = 0.375;
-				double scaleZ = 0.25;
-				// scaleX += 0.05; scaleY += 0.05; scaleZ += 0.05;
-				Vec3 initialOffset = new Vec3(0, -0.1875, 0);
-				int particleCount = counter.add(tickDelta, 2f);
-				for (int i = 0; i < particleCount; i++) {
-					Vec3 offset = initialOffset;
-					RandomSource random = standEntity.getRandom();
-					offset = offset.add(
-							(random.nextDouble() - 0.5) * scaleX,
-							(random.nextDouble() - 0.5) * scaleY,
-							(random.nextDouble() - 0.5) * scaleZ);
-					
-					Vec3 handPos = ModelUtil.getModelPartPos(standEntity, 
-							punchingArm == HumanoidArm.RIGHT ? "right_arm_bend" : "left_arm_bend", 
-							offset);
-					if (handPos == null) break;
-					
-					handPos = handPos.yRot(-standEntity.yBodyRot * MathUtil.DEG_TO_RAD);
-					handPos = standEntity.position().add(handPos);
-					
-					effect.level.addParticle(ModParticles.CD_RESTORATION.get(), 
-							handPos.x, 
-							handPos.y, 
-							handPos.z, 
-							0, 0, 0);
-				}
+		StandEntity standEntity = StandUtil.getSummonedStand(effect.getUserPower());
+		if (standEntity != null) {
+			double scaleX = 0.25;
+			double scaleY = 0.375;
+			double scaleZ = 0.25;
+			// scaleX += 0.05; scaleY += 0.05; scaleZ += 0.05;
+			Vec3 initialOffset = new Vec3(0, -0.1875, 0);
+			int particleCount = counter.add(tickDelta, 2f);
+			for (int i = 0; i < particleCount; i++) {
+				Vec3 offset = initialOffset;
+				RandomSource random = standEntity.getRandom();
+				offset = offset.add(
+						(random.nextDouble() - 0.5) * scaleX,
+						(random.nextDouble() - 0.5) * scaleY,
+						(random.nextDouble() - 0.5) * scaleZ);
+				
+				Vec3 handPos = ModelUtil.getModelPartPos(standEntity, 
+						punchingArm == HumanoidArm.RIGHT ? "right_arm_bend" : "left_arm_bend", 
+						offset);
+				if (handPos == null) break;
+				
+				handPos = handPos.yRot(-standEntity.yBodyRot * MathUtil.DEG_TO_RAD);
+				handPos = standEntity.position().add(handPos);
+				
+				effect.level.addParticle(ModParticles.CD_RESTORATION.get(), 
+						handPos.x, 
+						handPos.y, 
+						handPos.z, 
+						0, 0, 0);
 			}
+		}
+	}
+	
+	public static void addParticlesOnLivingHeight(StandEffectInstance effect, Entity entity, float tickDelta, TickDeltaCounter counter, double y0Ratio, double y1Ratio) {
+		double entityWidth = entity.getBbWidth();
+		double entityHeight = entity.getBbHeight();
+
+		double y0 = entityHeight * y0Ratio;
+		double y1 = entityHeight * y1Ratio;
+		double height = y1 - y0;
+		int particleCount = counter.add(tickDelta, 
+				(float) (entityWidth * entityWidth * height) * 4);
+		RandomSource random = entity.getRandom();
+		Vec3 position = entity.getPosition(ClientUtil.partialTick(entity));
+		for (int i = 0; i < particleCount; i++) {
+			effect.level.addParticle(ModParticles.CD_RESTORATION.get(), 
+					position.x + entityWidth * (2 * random.nextDouble() - 1), 
+					position.y + y0 + random.nextDouble() * height, 
+					position.z + entityWidth * (2 * random.nextDouble() - 1), 
+					0, 0, 0);
 		}
 	}
 
