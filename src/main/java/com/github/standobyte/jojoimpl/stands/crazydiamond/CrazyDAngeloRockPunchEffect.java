@@ -502,7 +502,7 @@ public class CrazyDAngeloRockPunchEffect extends StandEffectInstance {
 	protected TickDeltaCounter clientParticlesArm = new TickDeltaCounter();
 	@Override
 	public void onFrame(float tickDelta) {
-		if (ClientGlobals.canSeeStands) {
+		if (ClientGlobals.canSeeStands && CrazyDMishealingPunchEffect.isDoingPunchWithEffect(this)) {
 			CrazyDMishealingPunchEffect.addParticlesOnFist(this, tickDelta, clientParticlesArm, HumanoidArm.LEFT);
 		}
 	}
