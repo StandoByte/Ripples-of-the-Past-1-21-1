@@ -26,8 +26,13 @@
 					"pivot": [0, 14, 0]
 				},
 				{
-					"name": "left_leg",
+					"name": "left_leg_xrot",
 					"parent": "hips",
+					"pivot": [2, 12, 0]
+				},
+				{
+					"name": "left_leg",
+					"parent": "left_leg_xrot",
 					"pivot": [2, 12, 0],
 					"cubes": [
 						{
@@ -90,18 +95,13 @@
 					]
 				},
 				{
-					"name": "left_foot",
-					"parent": "left_leg_bend",
-					"pivot": [2, 2, 0]
-				},
-				{
-					"name": "left_foot2",
-					"parent": "left_foot",
-					"pivot": [2, 1, 0]
+					"name": "right_leg_xrot",
+					"parent": "hips",
+					"pivot": [-2, 12, 0]
 				},
 				{
 					"name": "right_leg",
-					"parent": "hips",
+					"parent": "right_leg_xrot",
 					"pivot": [-2, 12, 0],
 					"cubes": [
 						{
@@ -162,16 +162,6 @@
 							}
 						}
 					]
-				},
-				{
-					"name": "right_foot",
-					"parent": "right_leg_bend",
-					"pivot": [-2, 2, 0]
-				},
-				{
-					"name": "right_foot2",
-					"parent": "right_foot",
-					"pivot": [-2, 1, 0]
 				},
 				{
 					"name": "torso",
@@ -295,8 +285,13 @@
 					"pivot": [1, 22.5, 0]
 				},
 				{
-					"name": "left_arm",
+					"name": "left_arm_xrot",
 					"parent": "left_shoulder",
+					"pivot": [5, 22, 0]
+				},
+				{
+					"name": "left_arm",
+					"parent": "left_arm_xrot",
 					"pivot": [5, 22, 0],
 					"cubes": [
 						{
@@ -359,13 +354,8 @@
 					]
 				},
 				{
-					"name": "left_hand",
-					"parent": "left_arm_bend",
-					"pivot": [6, 14, 0]
-				},
-				{
 					"name": "left_item",
-					"parent": "left_hand",
+					"parent": "left_arm_bend",
 					"pivot": [6, 14.25, -2]
 				},
 				{
@@ -374,8 +364,13 @@
 					"pivot": [-1, 22.5, 0]
 				},
 				{
-					"name": "right_arm",
+					"name": "right_arm_xrot",
 					"parent": "right_shoulder",
+					"pivot": [-5, 22, 0]
+				},
+				{
+					"name": "right_arm",
+					"parent": "right_arm_xrot",
 					"pivot": [-5, 22, 0],
 					"cubes": [
 						{
@@ -438,13 +433,8 @@
 					]
 				},
 				{
-					"name": "right_hand",
-					"parent": "right_arm_bend",
-					"pivot": [-6, 14, 0]
-				},
-				{
 					"name": "right_item",
-					"parent": "right_hand",
+					"parent": "right_arm_bend",
 					"pivot": [-6, 14.25, -2]
 				}
 			]

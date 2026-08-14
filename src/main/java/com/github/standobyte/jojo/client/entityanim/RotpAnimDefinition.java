@@ -15,7 +15,6 @@ import org.joml.Vector3f;
 import com.github.standobyte.jojo.client.entityanim.action.AnimActionPhase;
 import com.github.standobyte.jojo.client.entityanim.action.AnimInstructionTimelines;
 import com.github.standobyte.jojo.client.entityanim.action.AnimObjTimeline;
-import com.github.standobyte.jojo.client.entityanim.humanoid_bend.HumanoidModelPartsWithBends;
 import com.github.standobyte.jojo.client.entityanim.molang.AnimMolangQuery;
 import com.github.standobyte.jojo.client.entityanim.molang.AnimMolangQuery.AnimMolangVariables;
 import com.github.standobyte.jojo.client.entityanim.molang.animelement.AnimationChannelQuery;
@@ -31,9 +30,7 @@ import com.github.standobyte.jojo.powersystem.entityaction.ActionPhase;
 import com.github.standobyte.jojo.powersystem.entityaction.LivingComponentAction;
 import com.github.standobyte.jojo.util.functions.MathUtil;
 import com.github.standobyte.jojo.util.objects_java.OptionalFloat;
-import com.github.standobyte.v1_21_4_stuff.OldPlayerModelJank;
 import com.github.standobyte.v1_21_4_stuff.missingmethods.Model_1_21_2plus;
-import com.github.standobyte.v1_21_4_stuff.renderstate.EntityRenderState;
 import com.google.common.collect.Maps;
 
 import it.unimi.dsi.fastutil.floats.Float2ObjectArrayMap;
@@ -42,7 +39,6 @@ import it.unimi.dsi.fastutil.objects.Object2FloatArrayMap;
 import it.unimi.dsi.fastutil.objects.Object2FloatMap;
 import net.minecraft.client.animation.AnimationChannel;
 import net.minecraft.client.animation.Keyframe;
-import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
@@ -153,18 +149,11 @@ public class RotpAnimDefinition {
 		}
 	}
 	
-	public static void animateVanillaHumanoid(Model rigModel, HumanoidModel<?> vanillaModel, AnimFramePose frame) {
-		HumanoidModelPartsWithBends.beforePlayerAnim(vanillaModel);
-		EntityRenderState.resetPose(rigModel);
-		animate(rigModel, frame);
-		OldPlayerModelJank._onAnimate(vanillaModel);
-	}
-	
-	public static void animate(Model model, AnimFramePose frame) {
+	public static void animate(Model model, AnimFramePose pose) {
 		Model_1_21_2plus backportModelCast = (Model_1_21_2plus) model;
 		ModelWithExtraFeatures rotpModelCast = (ModelWithExtraFeatures) model;
 		
-		for (var modelPartEntry : frame.pose.entrySet()) {
+		for (var modelPartEntry : pose.pose.entrySet()) {
 			String modelPartName = modelPartEntry.getKey();
 			ModelPart modelPart = getModelPart(modelPartName, model, backportModelCast);
 			if (modelPart != null) {
