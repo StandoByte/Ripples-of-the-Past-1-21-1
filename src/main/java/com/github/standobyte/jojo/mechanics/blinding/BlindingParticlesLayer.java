@@ -66,7 +66,7 @@ public class BlindingParticlesLayer<T extends LivingEntity, M extends EntityMode
 	}
 	
 	public static Stream<BlindingEffect> getEffects(LivingEntity entity) {
-		EntityCustomEffectsMap<EntityCustomEffect> effects = EntityCustomEffectsClass.getCustomEffects(entity, false);
+		EntityCustomEffectsMap<EntityCustomEffect> effects = EntityCustomEffectsClass.getCustomNonStandEffects(entity, false);
 		if (effects != null) {
 			return effects.getEffects().stream()
 					.filter(effect -> effect.effectType == ModEntityCustomEffects.BLINDING_BLOOD_OR_SAND.get())

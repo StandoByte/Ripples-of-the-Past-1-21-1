@@ -153,7 +153,7 @@ public class BleedingEffect extends StatusEffectModified implements StatusEffect
 					float cos = (float) vecFromTarget.dot(targetLookVec);
 					
 					if (cos > BLINDING_ANGLE_COS) {
-						EntityCustomEffectsMap<EntityCustomEffect> effects = EntityCustomEffectsClass.getCustomEffects(entity, true);
+						EntityCustomEffectsMap<EntityCustomEffect> effects = EntityCustomEffectsClass.getCustomNonStandEffects(entity, true);
 						if (effects != null) {
 							BlindingEffect bloodBlinding = new BlindingEffect();
 							bloodBlinding.initType(BlindingParticlesType.BLOOD);

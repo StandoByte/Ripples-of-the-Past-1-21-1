@@ -239,12 +239,15 @@ public class StandEntityHeavyPunchAbility extends StandEntityAbility {
 						}
 					}
 
-					Entity _knockedBack = knockedBack;
-					KnockbackCollisionImpact kbImpact = KnockbackCollisionImpact.getHandler(_knockedBack);
-					if (kbImpact != null) {
-						kbImpact
-						.onPunchSetKnockbackImpact(_knockedBack.getDeltaMovement(), stand, dmgSource)
-						.withImpactExplosion(explRadius, null, 0);
+					DamageSourceModified _dmgSource = (DamageSourceModified) dmgSource;
+					if (!_dmgSource.jojo_ripples$getDisabledKBImpact()) {
+						Entity _knockedBack = knockedBack;
+						KnockbackCollisionImpact kbImpact = KnockbackCollisionImpact.getHandler(_knockedBack);
+						if (kbImpact != null) {
+							kbImpact
+							.onPunchSetKnockbackImpact(_knockedBack.getDeltaMovement(), stand, dmgSource)
+							.withImpactExplosion(explRadius, null, 0);
+						}
 					}
 					return true;
 				}
