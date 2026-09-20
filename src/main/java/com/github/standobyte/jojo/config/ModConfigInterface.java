@@ -2,6 +2,9 @@ package com.github.standobyte.jojo.config;
 
 import javax.annotation.Nullable;
 
+import com.github.standobyte.jojo.config.core.ConfigId;
+import com.github.standobyte.jojo.config.core.ConfigOption;
+
 import net.minecraft.world.entity.player.Player;
 
 public interface ModConfigInterface<C1, C2, C3> {
@@ -10,8 +13,10 @@ public interface ModConfigInterface<C1, C2, C3> {
 	C3 getCommon();
 	
 	void saveClient();
-	void sendClientBroadcast();
+	void sendClientBroadcast(boolean sendNonDefault);
 	void saveCommon();
+	void saveCommon(ConfigOption<?> singleEditedOption);
+	void sendCommonConfigEditToServer(ConfigOption<?> configOption);
 	
-	String modId();
+	ConfigId configId();
 }
