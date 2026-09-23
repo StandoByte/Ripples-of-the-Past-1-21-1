@@ -32,7 +32,8 @@ public class StandVirusEffect extends StatusEffectModified implements StatusEffe
 	
 	public static void onNearbyVirusSource(LivingEntity entity) {
     	// TODO event
-		if (!entity.getType().is(EntityTypeTags.UNDEAD)
+		if (entity.isAlive()
+				&& !entity.getType().is(EntityTypeTags.UNDEAD)
 				&& entity.getHealth() < entity.getMaxHealth()
 				&& !StandVirusEffect.isImmuneToMeteoriteStrain(entity)
 				&& !entity.hasEffect(ModStatusEffects.STAND_VIRUS)) {
