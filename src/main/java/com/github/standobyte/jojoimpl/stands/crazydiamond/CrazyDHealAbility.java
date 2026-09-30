@@ -176,7 +176,7 @@ public class CrazyDHealAbility extends StandEntityAbility {
 			
 			if (cur.restoringHealth != old.restoringHealth) {
 				StandEntity standEntity = performer instanceof StandEntity __ ? __ : null;
-				if (level.isClientSide() && standEntity != null) {
+				if (level.isClientSide() && standEntity != null && ClientGlobals.canHearStands) {
 					if (cur.restoringHealth) {
 						Entity targetEntity = cur.target.getEntity();
 						if (targetEntity != null) {

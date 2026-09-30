@@ -204,7 +204,7 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 		public <T> void onSyncedDataUpdated(T oldValue, T newValue, EntityDataAccessor<T> dataAccessor) {
 			if (dataAccessor == IS_RESTORING) {
 				Level level = level();
-				if (level.isClientSide() && (Boolean) newValue && !startedSound && performer instanceof StandEntity standEntity) {
+				if (level.isClientSide() && ClientGlobals.canHearStands && (Boolean) newValue && !startedSound && performer instanceof StandEntity standEntity) {
 					ClientsideSoundsHelper.playNonVanillaClassSound(new EntityLingeringSoundInstance(ClientsideSoundsHelper.withStandSkin(
 							ModSoundEvents.CRAZY_DIAMOND_FIX_STARTED.get(), standEntity), 
 							standEntity.getSoundSource(), 1, 1, standEntity, level));
