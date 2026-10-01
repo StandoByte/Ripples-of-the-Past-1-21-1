@@ -428,7 +428,7 @@ public class CrazyDHealAbility extends StandEntityAbility {
 				if (level.isClientSide() && performer instanceof StandEntity stand) {
 					((BarrageVisuals) newValue).onSyncToClient((BarrageVisuals) oldValue, stand, 
 							this, clBarrageVisualsTimer, 
-							BARRAGE_VISUALS, synchedData);
+							() -> BARRAGE_VISUALS.get(synchedData));
 				}
 			}
 		}

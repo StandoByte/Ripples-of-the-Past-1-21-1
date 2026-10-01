@@ -1,6 +1,7 @@
 package com.github.standobyte.jojoimpl.stands._entitybase;
 
 import java.util.Optional;
+import java.util.function.Supplier;
 
 import javax.annotation.Nullable;
 
@@ -10,8 +11,6 @@ import com.github.standobyte.jojo.client.entityanim.LivingAnimState.AnimSource;
 import com.github.standobyte.jojo.client.sound.ClientsideSoundsHelper;
 import com.github.standobyte.jojo.client.sound.sounds.EntityStoppableSoundInstance;
 import com.github.standobyte.jojo.customobjects.DamageSourceModified;
-import com.github.standobyte.jojo.entityattachment.syncheddata.DataParameter;
-import com.github.standobyte.jojo.entityattachment.syncheddata.SynchedDataHelper;
 import com.github.standobyte.jojo.init.ModSoundEvents;
 import com.github.standobyte.jojo.powersystem.Power;
 import com.github.standobyte.jojo.powersystem.PowerClass;
@@ -313,7 +312,7 @@ public class StandEntityBarrageAbility extends StandEntityAbility {
 		
 		public void onSyncToClient(BarrageVisuals oldValue, StandEntity stand, 
 				EntityActionInstance standAction, BarrageVisualsAnimTimer mutableTimer, 
-				DataParameter<BarrageVisuals> BARRAGE_VUSUALS_param, SynchedDataHelper actionSynchedData) { // somewhat cursed
+				Supplier<BarrageVisuals> getBarrageVisualsState) { // somewhat cursed
 			Level level = stand.level();
 			if (level.isClientSide()) {
 				if (this.isBarraging != oldValue.isBarraging) {
@@ -322,7 +321,7 @@ public class StandEntityBarrageAbility extends StandEntityAbility {
 							ClientsideSoundsHelper.playNonVanillaClassSound(new EntityStoppableSoundInstance(ClientsideSoundsHelper.withStandSkin(
 									ModSoundEvents.STAND_BARRAGE_CRY.get(), stand), 
 									stand.getSoundSource(), 1, 1, stand, level.random.nextLong(), 
-									() -> standAction.isOver() || standAction.phase != ActionPhase.PERFORM || !BARRAGE_VUSUALS_param.get(actionSynchedData).isBarraging()));
+									() -> standAction.isOver() || standAction.phase != ActionPhase.PERFORM || !getBarrageVisualsState.get().isBarraging()));
 						}
 						
 						mutableTimer.useAnim = true;
