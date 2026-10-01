@@ -90,6 +90,7 @@ public class ModEntityAttributes {
 			if (!event.has(entityType, STAND_PRECISION)) event.add(entityType, STAND_PRECISION);
 
 			if (!event.has(entityType, CAN_SPRINT)) event.add(entityType, CAN_SPRINT);
+			if (!event.has(entityType, SUN_BURN_DAMAGE)) event.add(entityType, SUN_BURN_DAMAGE);
 		}
 	}
 }
