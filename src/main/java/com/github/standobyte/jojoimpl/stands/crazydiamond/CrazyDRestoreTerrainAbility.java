@@ -20,12 +20,15 @@ import org.apache.commons.lang3.mutable.MutableInt;
 import org.apache.commons.lang3.tuple.Pair;
 
 import com.github.standobyte.jojo.client.ClientGlobals;
+import com.github.standobyte.jojo.client.entityanim.LivingAnimState;
 import com.github.standobyte.jojo.client.sound.ClientsideSoundsHelper;
 import com.github.standobyte.jojo.client.sound.sounds.EntityLingeringSoundInstance;
 import com.github.standobyte.jojo.client.sound.sounds.EntityStoppableSoundInstance;
 import com.github.standobyte.jojo.entityattachment.ComponentUtil;
+import com.github.standobyte.jojo.entityattachment.syncheddata.DataParameter;
 import com.github.standobyte.jojo.entityattachment.syncheddata.SyncedDataHolderExtended;
 import com.github.standobyte.jojo.init.ModDataAttachmentTypes;
+import com.github.standobyte.jojo.init.ModEntityDataSerializers;
 import com.github.standobyte.jojo.init.ModParticles;
 import com.github.standobyte.jojo.init.ModSoundEvents;
 import com.github.standobyte.jojo.mechanics.resolve.ResolveModeEffect;
@@ -35,19 +38,22 @@ import com.github.standobyte.jojo.powersystem.ability.Ability;
 import com.github.standobyte.jojo.powersystem.ability.AbilityId;
 import com.github.standobyte.jojo.powersystem.ability.AbilityType;
 import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities;
-import com.github.standobyte.jojo.powersystem.ability.condition.ConditionCheck;
 import com.github.standobyte.jojo.powersystem.entityaction.ActionPhase;
 import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInstance;
 import com.github.standobyte.jojo.powersystem.entityaction.type.EntityActionType;
 import com.github.standobyte.jojo.powersystem.standpower.StandPower;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntityAbility;
+import com.github.standobyte.jojo.powersystem.standpower.entity.StandOffsetFromUser;
 import com.github.standobyte.jojo.subsystems.ServerBlockDestroyTracker;
 import com.github.standobyte.jojo.subsystems.itemtracking.ItemTracker;
 import com.github.standobyte.jojo.subsystems.itemtracking.ItemTracking;
 import com.github.standobyte.jojo.util.OOPMoment;
 import com.github.standobyte.jojo.util.functions.MathUtil;
 import com.github.standobyte.jojo.util.functions.XpFormulas;
+import com.github.standobyte.jojoimpl.stands._entitybase.StandEntityBarrageAbility;
+import com.github.standobyte.jojoimpl.stands._entitybase.StandEntityBarrageAbility.BarrageVisuals;
+import com.github.standobyte.jojoimpl.stands._entitybase.StandEntityBarrageAbility.BarrageVisualsAnimTimer;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDAnchorBlockAbility.FoundAnchor;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.brokenblocks.BlockBreaking;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.brokenblocks.BrokenBlocksChunkData;
@@ -96,6 +102,7 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 	public CrazyDRestoreTerrainAbility(AbilityType<?> abilityType, AbilityId abilityId) {
 		super(abilityType, abilityId, TerrainRestoration::new);
 		setButtonHoldPhase(ActionPhase.PERFORM);
+		setDefaultPhaseLength(ActionPhase.RECOVERY, StandEntityBarrageAbility.RECOVERY_LENGTH);
 	}
 	
 	
@@ -116,6 +123,9 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 	public static class TerrainRestoration extends EntityActionInstance implements SyncedDataHolderExtended {
 		public boolean useOtherPlayersInventories = false;
 		public CrazyDRestoreTerrainAbility terrainRestoreAbility;
+		protected boolean startedFixing;
+		protected boolean startedBarraging;
+		protected BarrageVisualsAnimTimer clBarrageVisualsTimer = new BarrageVisualsAnimTimer();
 
 		public TerrainRestoration(EntityActionType ability) {
 			super(ability);
@@ -132,79 +142,117 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 		public void actionTick() {
 			LivingEntity user = getPowerUser();
 			Level level = user.level();
+			StandEntity stand = performer instanceof StandEntity __ ? __ : null;
 			if (!level.isClientSide()) {
-				StandPower userPower = StandPower.get(user);
-				LivingEntity standEntity = getPerformer();
-				ServerLevel serverLevel = (ServerLevel) level;
-				
-				Player playerUser = user instanceof Player ? (Player) user : null;
-				boolean creative = playerUser != null ? playerUser.getAbilities().instabuild : false;
-				
-				Entity cameraEntity = restorationCenterEntity(user, userPower);
-				boolean resolveEffect = ResolveModeEffect.getResolveEffectLvl(user) >= 0;
-				int manhattanRange = restorationDistManhattan(resolveEffect);
-				Vec3 eyePos = cameraEntity.getEyePosition(1.0F);
-				Vec3i eyePosI = MathUtil.closestIntVec(eyePos);
-				Vec3 lookVec = cameraEntity.getLookAngle();
-				
-				// TODO terrain restoration stamina cost
-				float staminaPerBlock = 0; // getStaminaCostPerBlock(userPower);
-				
-				int blocksToRestore;
-				if (resolveEffect) blocksToRestore = 64;
-				else {
-					blocksToRestore = blocksPerTick((StandEntity) standEntity);
-					if (staminaPerBlock > 0) {
-						blocksToRestore = Math.min(blocksToRestore, (int) (userPower.getStamina() / staminaPerBlock));
+				if (phase == ActionPhase.PERFORM) {
+					StandPower userPower = StandPower.get(user);
+					ServerLevel serverLevel = (ServerLevel) level;
+					
+					Player playerUser = user instanceof Player ? (Player) user : null;
+					boolean creative = playerUser != null ? playerUser.getAbilities().instabuild : false;
+					
+					Entity cameraEntity = restorationCenterEntity(user, userPower);
+					boolean resolveEffect = ResolveModeEffect.getResolveEffectLvl(user) >= 0;
+					int manhattanRange = restorationDistManhattan(resolveEffect);
+					Vec3 eyePos = cameraEntity.getEyePosition(1.0F);
+					Vec3i eyePosI = MathUtil.closestIntVec(eyePos);
+					Vec3 lookVec = cameraEntity.getLookAngle();
+					
+					// TODO terrain restoration stamina cost
+					float staminaPerBlock = 0; // getStaminaCostPerBlock(userPower);
+					
+					double blocksPerTick = blocksPerTick(stand);
+					int blocksToRestore;
+					if (resolveEffect) blocksToRestore = 64;
+					else {
+						blocksToRestore = MathUtil.fractionRandomInc(blocksPerTick);
+						if (staminaPerBlock > 0) {
+							blocksToRestore = Math.min(blocksToRestore, (int) (userPower.getStamina() / staminaPerBlock));
+						}
+					}
+					boolean onlyAimedAt = user.isShiftKeyDown();
+					
+					Set<BlockPos> originalPosOccupied = new HashSet<>();
+					Collection<BlockToFix<?>> blocks = terrainRestoreAbility.getFixableBlocksInRange(serverLevel, 
+							eyePosI, manhattanRange, lookVec, eyePos, resolveEffect, onlyAimedAt,
+							originalPosOccupied::add);
+					
+					AABB area = cameraEntity.getBoundingBox().inflate(manhattanRange * 2);
+					Vec3 center = area.getCenter();
+					List<ItemStack> itemsSource = sourceItemStacks(area, center, user, level, 
+							SourceType.MOB_HELD.fromAllNearby(), 
+							SourceType.ITEM_ENTITY.fromAllNearby(), 
+							playerUser != null ? SourceType.PLAYER_INVENTORY.from(playerUser) : null, 
+									useOtherPlayersInventories ? SourceType.PLAYER_INVENTORY.fromAllNearby().sort() : null);
+					
+					RestoreResult result = restoreBlocks(serverLevel, performer, blocks.stream(), 
+							blocksToRestore, eyePosI, 
+							creative, resolveEffect && !onlyAimedAt, 
+							playerUser, itemsSource);
+					result.blocksToForget.addAll(originalPosOccupied);
+					
+					synchedData.set(IS_RESTORING, result.isRestoring);
+					if (result.blockForStaminaCost > 0) {
+						userPower.consumeStamina(staminaPerBlock * result.blockForStaminaCost);
+						userPower.addExp(result.blockForStaminaCost * 0.04f);
+					}
+					
+					if (startedFixing) {
+						startedBarraging |= resolveEffect || blocks.size() >= Math.max((int) (blocksPerTick * 5), 1);
+						if (startedBarraging) {
+							int count = result.blocksFixParticles.size();
+							Optional<Vec3> fixedBlocksAt = result.blocksFixParticles.stream()
+									.map(pos -> new Vec3((double) pos.getX() / count, (double) pos.getY() / count, (double) pos.getZ() / count)) // divide each vector early to avoid integer overflow
+									.reduce(Vec3::add);
+							BARRAGE_VISUALS.set(synchedData, new BarrageVisuals(startedFixing, fixedBlocksAt));
+						}
 					}
 				}
-				boolean onlyAimedAt = user.isShiftKeyDown();
+			}
+			else {
+				BARRAGE_VISUALS.get(synchedData).clientTick(stand, clBarrageVisualsTimer);
+			}
+		}
+		
+		@Override
+		public void onSetPhase(ActionPhase newPhase) {
+			if (newPhase == ActionPhase.RECOVERY) {
+				userWalkSpeed = 1;
+				if (performer instanceof StandEntity stand) {
+					stand.offsetFromUser.resetToIdle();
+				}
+				synchedData.set(IS_RESTORING, false);
+				BARRAGE_VISUALS.set(synchedData, BarrageVisuals.NOT_BARRAGING);
 				
-				Set<BlockPos> originalPosOccupied = new HashSet<>();
-				Collection<BlockToFix<?>> blocks = terrainRestoreAbility.getFixableBlocksInRange(serverLevel, 
-						eyePosI, manhattanRange, lookVec, eyePos, resolveEffect, onlyAimedAt,
-						originalPosOccupied::add);
-				
-				AABB area = cameraEntity.getBoundingBox().inflate(manhattanRange * 2);
-				Vec3 center = area.getCenter();
-				List<ItemStack> itemsSource = sourceItemStacks(area, center, user, level, 
-						SourceType.MOB_HELD.fromAllNearby(), 
-						SourceType.ITEM_ENTITY.fromAllNearby(), 
-						playerUser != null ? SourceType.PLAYER_INVENTORY.from(playerUser) : null, 
-								useOtherPlayersInventories ? SourceType.PLAYER_INVENTORY.fromAllNearby().sort() : null);
-				
-				RestoreResult result = restoreBlocks(serverLevel, standEntity, blocks.stream(), 
-						blocksToRestore, eyePosI, 
-						creative, resolveEffect && !onlyAimedAt, 
-						playerUser, itemsSource);
-				result.blocksToForget.addAll(originalPosOccupied);
-				
-				synchedData.set(IS_RESTORING, result.isRestoring);
-				if (result.blockForStaminaCost > 0) {
-					userPower.consumeStamina(staminaPerBlock * result.blockForStaminaCost);
-					userPower.addExp(result.blockForStaminaCost * 0.04f);
+				Level level = level();
+				if (level.isClientSide() && startedFixing && performer instanceof StandEntity standEntity) {
+					ClientsideSoundsHelper.playNonVanillaClassSound(new EntityLingeringSoundInstance(ClientsideSoundsHelper.withStandSkin(
+							ModSoundEvents.CRAZY_DIAMOND_FIX_ENDED.get(), standEntity), 
+							standEntity.getSoundSource(), 1, 1, standEntity, level));
 				}
 			}
 		}
 
-		protected int blocksPerTick(StandEntity standEntity) {
-			return MathUtil.fractionRandomInc(CrazyDHealAbility.crazyDRestorationSpeed(standEntity) * 3);
+		protected double blocksPerTick(StandEntity standEntity) {
+			return CrazyDHealAbility.crazyDRestorationSpeed(standEntity) * 3;
 		}
 
 
 		public static final EntityDataAccessor<Boolean> IS_RESTORING = SynchedEntityData.defineId(
 				TerrainRestoration.class, EntityDataSerializers.BOOLEAN);
+		public static final DataParameter<BarrageVisuals> BARRAGE_VISUALS = DataParameter.defineId(
+				TerrainRestoration.class, ModEntityDataSerializers.BARRAGE_VISUALS.get(), BarrageVisuals.NOT_BARRAGING);
 		@Override
 		public void defineSynchedData(Builder builder) {
 			builder.define(IS_RESTORING, false);
+			BARRAGE_VISUALS.define(builder);
 		}
 
-		protected boolean startedSound = false;
 		@Override
 		public <T> void onSyncedDataUpdated(T oldValue, T newValue, EntityDataAccessor<T> dataAccessor) {
 			if (dataAccessor == IS_RESTORING) {
 				Level level = level();
-				if (level.isClientSide() && ClientGlobals.canHearStands && (Boolean) newValue && !startedSound && performer instanceof StandEntity standEntity) {
+				if (level.isClientSide() && ClientGlobals.canHearStands && (Boolean) newValue && !startedFixing && performer instanceof StandEntity standEntity) {
 					ClientsideSoundsHelper.playNonVanillaClassSound(new EntityLingeringSoundInstance(ClientsideSoundsHelper.withStandSkin(
 							ModSoundEvents.CRAZY_DIAMOND_FIX_STARTED.get(), standEntity), 
 							standEntity.getSoundSource(), 1, 1, standEntity, level));
@@ -213,19 +261,34 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 							ModSoundEvents.CRAZY_DIAMOND_FIX_LOOP.get(), standEntity), 
 							standEntity.getSoundSource(), 1, 1, standEntity, level.random.nextLong(), 
 							() -> this.isOver() || this.phase != ActionPhase.PERFORM));
+				}
+				
+				startedFixing = true;
+			}
+			
+			else if (dataAccessor == BARRAGE_VISUALS.param) {
+				if (performer instanceof StandEntity stand) {
+					BarrageVisuals newVal = (BarrageVisuals) newValue;
 					
-					startedSound = true;
+					if (newVal.isBarraging()) {
+						_setStandOffset(stand, new Vec3(0, stand.Y_OFFSET, 1.5), 
+								StandOffsetFromUser.Rotations.HEAD_XY, false);
+					}
+					
+					Level level = level();
+					if (level.isClientSide()) {
+						newVal.onSyncToClient((BarrageVisuals) oldValue, stand, 
+								this, clBarrageVisualsTimer, 
+								() -> BARRAGE_VISUALS.get(synchedData));
+					}
 				}
 			}
 		}
 		
 		@Override
-		public void onActionCleared(@Nullable EntityActionInstance newAction) {
-			Level level = level();
-			if (level.isClientSide() && startedSound && performer instanceof StandEntity standEntity) {
-				ClientsideSoundsHelper.playNonVanillaClassSound(new EntityLingeringSoundInstance(ClientsideSoundsHelper.withStandSkin(
-						ModSoundEvents.CRAZY_DIAMOND_FIX_ENDED.get(), standEntity), 
-						standEntity.getSoundSource(), 1, 1, standEntity, level));
+		public void extractAnim(LivingAnimState animVariables, LivingEntity performer, float partialTick) {
+			if (!clBarrageVisualsTimer.extractAnim(animVariables, partialTick, this)) {
+				super.extractAnim(animVariables, performer, partialTick);
 			}
 		}
 	}
