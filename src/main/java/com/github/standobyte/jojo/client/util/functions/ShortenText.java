@@ -1,5 +1,6 @@
 package com.github.standobyte.jojo.client.util.functions;
 
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -7,11 +8,11 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 public class ShortenText {
 
 	public static MutableComponent shortenedTranslatable(String translatableKey) {
-		return Component.translatableWithFallback(translatableKey + ".shortened", translatableKey);
+		return Component.translatable(keyIfShortenedExists(translatableKey));
 	}
 
 	public static MutableComponent shortenedTranslatable(String translatableKey, Object... args) {
-		return Component.translatableWithFallback(translatableKey + ".shortened", translatableKey, args);
+		return Component.translatable(keyIfShortenedExists(translatableKey), args);
 	}
 
 	public static Component shortenIfAble(Component translatable) {
@@ -20,5 +21,10 @@ public class ShortenText {
 			return shortenedTranslatable(translatableKey, contents.getArgs());
 		}
 		return translatable;
+	}
+	
+	public static String keyIfShortenedExists(String translatableKey) {
+		String shortKey = translatableKey + ".shortened";
+		return Language.getInstance().has(shortKey) ? shortKey : translatableKey;
 	}
 }
