@@ -14,6 +14,7 @@ import com.mojang.datafixers.util.Pair;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -32,6 +33,20 @@ public class ContainerMenuUtil {
 		player.doCloseContainer();
 		// MenuSupplier, MenuConstructor, MenuProvider, ёбаный ваш рот, какой долбоёб все эти интерфейсы писал, заебёшься в этом ООПшном говне копаться
 		player.openMenu(new SimpleMenuProvider(menuConstructor, title));
+	}
+	
+	
+	// why doesn't vanilla slot do this?
+	public static class SlotLimitedPlacement extends Slot {
+
+		public SlotLimitedPlacement(Container container, int slot, int x, int y) {
+			super(container, slot, x, y);
+		}
+		
+	    @Override
+	    public boolean mayPlace(ItemStack stack) {
+	    	return !stack.isEmpty() && container.canPlaceItem(getContainerSlot(), stack);
+	    }
 	}
 	
 
@@ -176,6 +191,45 @@ public class ContainerMenuUtil {
 		public Integer INV_27_START;
 		public Integer INV_27_END;
 	}
+	
+	
+    public static boolean moveItemStackTo(ItemStack item, Slot targetSlot) {
+    	boolean movedSomeAmount = false;
+
+    	if (item.isStackable()) {
+    		if (!item.isEmpty()) {
+    			ItemStack existingItem = targetSlot.getItem();
+    			if (!existingItem.isEmpty() && ItemStack.isSameItemSameComponents(item, existingItem)) {
+    				int countSum = existingItem.getCount() + item.getCount();
+    				int countMax = targetSlot.getMaxStackSize(existingItem);
+    				if (countSum <= countMax) {
+    					item.setCount(0);
+    					existingItem.setCount(countSum);
+    					targetSlot.setChanged();
+    					movedSomeAmount = true;
+    				}
+    				else if (existingItem.getCount() < countMax) {
+    					item.shrink(countMax - existingItem.getCount());
+    					existingItem.setCount(countMax);
+    					targetSlot.setChanged();
+    					movedSomeAmount = true;
+    				}
+    			}
+    		}
+    	}
+
+    	if (!item.isEmpty()) {
+    		ItemStack existingItem = targetSlot.getItem();
+    		if (existingItem.isEmpty() && targetSlot.mayPlace(item)) {
+    			int countMax = targetSlot.getMaxStackSize(item);
+    			targetSlot.setByPlayer(item.split(Math.min(item.getCount(), countMax)));
+    			targetSlot.setChanged();
+    			movedSomeAmount = true;
+    		}
+    	}
+
+    	return movedSomeAmount;
+    }
 
 
 	public static EquipmentSlot getEquipmentSlotForItem(ItemStack stack) {
