@@ -34,6 +34,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -129,6 +130,17 @@ public class CrazyDBrokenFixableEntityFixAbility extends StandEntityAbility {
 	public ConditionCheck checkSpecificConditions(Power<?> power) {
 		return super.checkSpecificConditions(power);
 	}
+	
+	@Override
+	public void initActionFromConfig(EntityActionInstance action, Level level, 
+			LivingEntity powerUser, LivingEntity performer) {
+		super.initActionFromConfig(action, level, powerUser, performer);
+		if (!level.isClientSide() && performer instanceof StandEntity stand) {
+			action.phasesLength.put(ActionPhase.PERFORM, Math.max(Mth.ceil(
+					-CrazyDHealAbility.crazyDRestorationSpeed(stand) * 30) + 45 // 15 on the default speed
+					, 1));
+		}
+	}
 
 	public static class FixingItem extends EntityActionInstance {
 		protected int[] entitiesToFixIds;
@@ -153,7 +165,8 @@ public class CrazyDBrokenFixableEntityFixAbility extends StandEntityAbility {
 				for (int id : entitiesToFixIds) {
 					Entity entity = level.getEntity(id);
 					if (entity instanceof CrazyDBrokenFixableEntity fixableEntity) {
-						fixableEntity.setStartedFixing(15);
+						int ticks = (int) phasesLength.getFloat(ActionPhase.PERFORM);
+						fixableEntity.setStartedFixing(ticks);
 						double distSqr = fixableEntity.distanceToSqr(standPos);
 						if (closestEntity == null || distSqr < closestEntityDistSqr) {
 							closestEntity = fixableEntity;

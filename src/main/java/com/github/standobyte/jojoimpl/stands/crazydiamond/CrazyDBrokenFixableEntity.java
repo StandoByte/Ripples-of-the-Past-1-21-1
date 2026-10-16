@@ -160,8 +160,10 @@ public class CrazyDBrokenFixableEntity extends Entity implements IEntityWithComp
     	Level level = level();
     	if (key == BEING_FIXED_FOR_DURATION.param) {
     		if (level.isClientSide()) {
-    			boolean isBeingFixed = isBeingFixed();
+    			OptionalInt setFixDuration = entityData.get(BEING_FIXED_FOR_DURATION.param);
+    			boolean isBeingFixed = setFixDuration.isPresent();
     			if (isBeingFixed) {
+    				int fixDuration = setFixDuration.getAsInt();
     				switch (fixableType) {
     					case EYE_OF_ENDER -> {
     						double x = this.getX();
@@ -175,7 +177,7 @@ public class CrazyDBrokenFixableEntity extends Entity implements IEntityWithComp
     							double zOffset = random.nextGaussian() * 1.2;
     							CustomParticlesHelper.addItemParticleNoGravity(item, 
     									x + xOffset, y + yOffset, z + zOffset, 
-    									-xOffset / 14, -yOffset / 14, -zOffset / 14, 15);
+    									-xOffset / (fixDuration - 1), -yOffset / (fixDuration - 1), -zOffset / (fixDuration - 1), fixDuration);
     						}
     					}
     					case FIREWORK_ROCKET -> {
