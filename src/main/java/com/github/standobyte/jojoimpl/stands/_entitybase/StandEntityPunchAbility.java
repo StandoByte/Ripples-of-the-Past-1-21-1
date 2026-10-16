@@ -275,7 +275,7 @@ public class StandEntityPunchAbility extends StandEntityAbility {
 				BlockState blockState = level.getBlockState(blockPos);
 				yield blockState.getDestroySpeed(level, blockPos) != 0;
 			}
-			default -> false;
+			case EMPTY -> false;
 		};
 	}
 	
