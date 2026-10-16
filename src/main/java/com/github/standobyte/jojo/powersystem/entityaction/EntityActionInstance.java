@@ -244,7 +244,7 @@ public class EntityActionInstance implements HeldInput {
 				boolean _res = hitBlock.getAsBoolean();
 				yield _res;
 			}
-			default -> false;
+			case EMPTY -> false;
 		};
 		
 		if (punchModifiers != null) {
