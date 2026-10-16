@@ -450,7 +450,7 @@ public class CrazyDHealAbility extends StandEntityAbility {
 	}
 
 	public static double crazyDRestorationSpeed(StandEntity standEntity) {
-		return standEntity.getAttackSpeed() * 0.05F + 0.55;
+		return standEntity.getAttackSpeed() * 0.05F + 0.175;
 	}
 
 	public static void addParticlesAround(Entity entity) {
