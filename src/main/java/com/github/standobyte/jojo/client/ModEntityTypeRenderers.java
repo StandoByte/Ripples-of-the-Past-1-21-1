@@ -21,6 +21,7 @@ import com.github.standobyte.jojoimpl.powers.vampirism.client.render.VampireEyes
 import com.github.standobyte.jojoimpl.stands.crazydiamond.client.CrazyDAngeloRockModel;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.client.CrazyDAngeloRockRenderer;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.client.CrazyDBlockBulletRenderer;
+import com.github.standobyte.jojoimpl.stands.crazydiamond.client.CrazyDBrokenFixableEntityRenderer;
 import com.github.standobyte.v1_21_4_stuff.Reminder;
 
 import net.minecraft.client.Minecraft;
@@ -63,6 +64,7 @@ public class ModEntityTypeRenderers {
 		event.registerEntityRenderer(ModEntityTypes.CD_ANGELO_ROCK.get(), ctx -> new CrazyDAngeloRockRenderer(ctx)
 				.initResourceModel(JojoMod.resLoc("angelo_rock"), CrazyDAngeloRockModel::new, true)
 				.setDefaultSkinId(JojoMod.resLoc("crazy_diamond")));
+		event.registerEntityRenderer(ModEntityTypes.CD_BROKEN_FIXABLE_ENTITY.get(), CrazyDBrokenFixableEntityRenderer::new);
 		// стандо добавь пж initFromRenderer() (не понял, для чего / как оно должно работать)
 		event.registerEntityRenderer(ModEntityTypes.STAND_ARROW.get(), StandArrowRenderer::new);
 	}

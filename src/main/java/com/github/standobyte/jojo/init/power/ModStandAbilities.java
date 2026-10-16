@@ -23,6 +23,7 @@ import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDArmorFixPunchEff
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDArmorFixPunchInput;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDBlockBulletAbility;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDBloodCutterAbility;
+import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDBrokenFixableEntityFixAbility;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDHealAbility;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDLeaveObjectPunchEffect;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.CrazyDLeaveObjectPunchInput;
@@ -140,6 +141,9 @@ public final class ModStandAbilities {
 	
 	public static final DeferredHolder<AbilityType<?>, AbilityType<CrazyDHealAbility>> CD_HEAL = ABILITY_TYPES.register(
 			"heal", key -> new AbilityType<>(key, CrazyDHealAbility::new));
+	
+	public static final DeferredHolder<AbilityType<?>, AbilityType<CrazyDBrokenFixableEntityFixAbility>> CD_FIX_BROKEN_ENTITY = ABILITY_TYPES.register(
+			"fix_broken_entity", key -> new AbilityType<>(key, CrazyDBrokenFixableEntityFixAbility::new));
 	
 	public static final DeferredHolder<AbilityType<?>, AbilityType<CrazyDRestoreTerrainAbility>> CD_RESTORE_TERRAIN = ABILITY_TYPES.register(
 			"restore_terrain", key -> new AbilityType<>(key, CrazyDRestoreTerrainAbility::new));

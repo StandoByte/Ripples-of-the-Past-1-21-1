@@ -647,6 +647,9 @@
   "jojo.message.action_condition.cd_heal_self": "Вы не можете исцелить самого себя",
   "jojo.message.action_condition.heal_target": "Эту сущность нельзя исцелить",
   
+  "jojo_ripples.ability.fix_broken_entity": "Починить разрушенный предмет",
+  "entity.jojo_ripples.cd_broken_entity": "Разрушенный предмет",
+  
   "jojo_ripples.skill.revert_state": "Вернуть исходное состояние",
   "    перевести-jojo_ripples.skill.revert_state.desc": "Revert the state of some entities and placed blocks. Examples include defusing TNTs and turning glass into sand.",
   "jojo_ripples.skill.revert_state.controls": "Ctrl + Лечение",

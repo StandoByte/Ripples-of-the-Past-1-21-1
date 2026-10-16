@@ -722,6 +722,9 @@
   "jojo.message.action_condition.cd_heal_self": "You can't heal yourself",
   "jojo.message.action_condition.heal_target": "This entity can't be healed",
   
+  "jojo_ripples.ability.fix_broken_entity": "Fix destroyed item",
+  "entity.jojo_ripples.cd_broken_entity": "Destroyed Item",
+  
   "jojo_ripples.skill.revert_state": "Revert state",
   "jojo_ripples.skill.revert_state.desc": "Revert the state of some entities and placed blocks. Examples include defusing TNTs and turning glass into sand.",
   "jojo_ripples.skill.revert_state.controls": "Ctrl + Heal",

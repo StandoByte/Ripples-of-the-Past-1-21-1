@@ -1,5 +1,7 @@
 package com.github.standobyte.jojo.client.input;
 
+import javax.annotation.Nullable;
+
 import com.github.standobyte.jojo.client.ClientGlobals;
 import com.github.standobyte.jojo.network.c2s.ClAimTargetPacket;
 import com.github.standobyte.jojo.powersystem.entityaction.EntityActionInstance;
@@ -12,6 +14,7 @@ import com.github.standobyte.jojoimpl.stands._entitybase.StandEntityPunchAbility
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
@@ -21,6 +24,18 @@ public class ClientsideAim {
 	public static ActionTarget cameraEntityAimTarget = ActionTarget.EMPTY;
 	public static ActionTargetAim playerAim = new ActionTargetAim();
 	public static ActionTargetAim standAim = new ActionTargetAim();
+	
+	@Nullable
+	public static LivingEntity getCameraLivingEntity(Minecraft mc) {
+		Entity cameraEntity = mc.getCameraEntity();
+		if (cameraEntity != null  && cameraEntity == mc.player || cameraEntity == null) {
+			return mc.player;
+		}
+		if (cameraEntity instanceof LivingEntity livingCameraEntity) {
+			return livingCameraEntity;
+		}
+		return null;
+	}
 	
 	public static void updateTarget(Minecraft mc, float partialTick) {
 		cameraEntityAimTarget = mc.hitResult != null ? ActionTarget.fromVanilla(mc.hitResult) : ActionTarget.EMPTY;

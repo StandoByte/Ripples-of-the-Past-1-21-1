@@ -72,6 +72,7 @@ public class StandInitCrazyDiamond {
 				.addAbility("repair_item", ModStandAbilities.CD_REPAIR_ITEM)
 				.addAbility("uncraft", ModStandAbilities.CD_UNCRAFT_ITEM)
 				.addAbility("heal", ModStandAbilities.CD_HEAL)
+				.addAbility("fix_broken_entity", ModStandAbilities.CD_FIX_BROKEN_ENTITY)
 				.addAbility("revert_state", ModStandAbilities.CD_REVERT_STATE)
 				.addAbility("restore_terrain", ModStandAbilities.CD_RESTORE_TERRAIN)
 				.addAbility("block_anchor", ModStandAbilities.CD_ANCHOR_MOVE)
@@ -142,7 +143,7 @@ public class StandInitCrazyDiamond {
 				
 				.addSkill(StandUnlockableSkill.startingAbility("repair_item"))
 
-				.addSkill(StandUnlockableSkill.unlockableAbility("heal", 100))
+				.addSkill(StandUnlockableSkill.unlockableAbility("heal", 100).withAbility("fix_broken_entity"))
 				.addSkill(StandUnlockableSkill.unlockableAbility("revert_state", 100).setNotYetImplemented().prerequisiteSkill("heal", "restore_terrain"))
 				.addSkill(StandUnlockableSkill.unlockableAbility("uncraft", 0).prerequisiteSkill("repair_item", "revert_state"))
 
