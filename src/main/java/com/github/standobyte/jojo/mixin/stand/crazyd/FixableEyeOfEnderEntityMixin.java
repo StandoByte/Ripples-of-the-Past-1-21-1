@@ -16,9 +16,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 @Mixin(EyeOfEnder.class)
-public abstract class EyeOfEnderEntityMixin extends Entity implements ItemSupplier {
+public abstract class FixableEyeOfEnderEntityMixin extends Entity implements ItemSupplier {
 
-	public EyeOfEnderEntityMixin(EntityType<?> entityType, Level level) {
+	public FixableEyeOfEnderEntityMixin(EntityType<?> entityType, Level level) {
 		super(entityType, level);
 	}
 

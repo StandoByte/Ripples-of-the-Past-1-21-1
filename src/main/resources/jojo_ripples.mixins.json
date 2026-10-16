@@ -68,7 +68,7 @@
     "stand.crazyd.BrokenArmsMeleeAttackMixin",
     "stand.crazyd.LivingEntityMixin",
     "stand.crazyd.AngeloRockLootMixin",
-    "stand.crazyd.EyeOfEnderEntityMixin",
+    "stand.crazyd.FixableEyeOfEnderEntityMixin",
     "stand.theworld.timestop.EntityMixin",
     "stand.theworld.timestop.ServerPlayerMixin",
     "stand.theworld.timestop.LevelMixin",
