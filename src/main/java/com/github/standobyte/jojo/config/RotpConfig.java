@@ -20,6 +20,7 @@ import com.github.standobyte.jojo.mechanics.resolve.ClientResolveVisuals;
 import com.github.standobyte.jojo.powersystem.standpower.type.StandType;
 
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
@@ -86,7 +87,7 @@ public class RotpConfig {
 	}
 
 	public final static class ClientBroadcast {
-		//public final ConfigEnum<HumanoidArm> standSide = HumanoidArm.LEFT;
+		public final ConfigEnum<HumanoidArm> standSide = new ConfigEnum<>(HumanoidArm.class, HumanoidArm.LEFT);
 		public final ConfigBool standBreaksBlocks = new ConfigBool(true);
 		public final ConfigBool standPicksUpItems = new ConfigBool(true);
 		public final ConfigBool standMovesBeyondEffRange = new ConfigBool(true);
@@ -131,7 +132,8 @@ public class RotpConfig {
 		//private List<ResourceLocation> bannedStandsResLocs;
 
 		//public final ConfigBool abilitiesBreakBlocks;
-		//public final ConfigFloat standDamageMultiplier;
+		//public final ConfigFloat standDamageMultiplier = new ConfigFloat(1).initNonNegative();
+		public final ConfigFloat standExpGainMultiplier = new ConfigFloat(1).initNonNegative();
 		//public final ConfigFloat standResistanceMultiplier;
 		//public final ConfigBool skipStandProgression;
 		public final ConfigEnum<BoolOrPlayerPref> standsBreakBlocks = new ConfigEnum<>(BoolOrPlayerPref.class, BoolOrPlayerPref.PLAYER_PREFERENCE);
@@ -180,6 +182,7 @@ public class RotpConfig {
 						helper.addBooleanOptionButton(client.abilitySelectionWheel, ModConfigType.CLIENT, "ability_selection_wheel");
 						
 						helper.addCategoryTitle(Component.translatable("jojo_ripples.options.client.stand"));
+						helper.addEnumOptionButton(clientBroadcast.standSide, ModConfigType.CLIENT_BROADCAST, null);
 						helper.addBooleanOptionButton(client.standAimMarker, ModConfigType.CLIENT, "stand_aim_marker");
 						helper.addBooleanOptionButton(client.standMotionTilt, ModConfigType.CLIENT, null);
 						helper.addBooleanOptionButton(client.standAura, ModConfigType.CLIENT, null);
@@ -200,6 +203,8 @@ public class RotpConfig {
 						helper.addBooleanOrPlayerPreferenceOptionButton(common.standsBreakBlocks, ModConfigType.COMMON, "stands_break_blocks");
 						helper.addBooleanOptionButton(common.dropStandAsDisc, ModConfigType.COMMON, "stand_disc");
 						helper.addBooleanOptionButton(common.standStamina, ModConfigType.COMMON, "stand_stamina");
+						//helper.addNumericField(common.standDamageMultiplier, ModConfigType.COMMON, null);
+						helper.addNumericField(common.standExpGainMultiplier, ModConfigType.COMMON, null);
 					}
 					case STANDS -> {
 						ConfigGuiHelper helper = new ConfigGuiHelper(screen, RotpConfig.ID);
