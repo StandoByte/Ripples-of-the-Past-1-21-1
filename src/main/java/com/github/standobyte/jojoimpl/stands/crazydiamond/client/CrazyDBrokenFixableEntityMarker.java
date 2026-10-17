@@ -2,7 +2,6 @@ package com.github.standobyte.jojoimpl.stands.crazydiamond.client;
 
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
 
 import com.github.standobyte.jojo.client.input.ClientsideAim;
@@ -26,22 +25,23 @@ public class CrazyDBrokenFixableEntityMarker extends MarkerRenderer {
 	}
 
 	public Collection<CrazyDBrokenFixableEntity> entitiesNearby = Collections.emptyList();
-	public Collection<CrazyDBrokenFixableEntity> aimedAt = new HashSet<>();
+	public Collection<CrazyDBrokenFixableEntity> aimedAt = Collections.emptyList();
 	
 	@Override
 	public void tick() {
 		entitiesNearby = Collections.emptyList();
-		aimedAt.clear();
+		
+		Collection<CrazyDBrokenFixableEntity> aimedAt = Collections.emptyList();
 		if (shouldRender()) {
 			LivingEntity aimingEntity = ClientsideAim.getCameraLivingEntity(mc);
 			if (aimingEntity != null) {
 				entitiesNearby = CrazyDBrokenFixableEntityFixAbility.getEntitiesAround(aimingEntity);
 				if (!entitiesNearby.isEmpty()) {
-					CrazyDBrokenFixableEntityFixAbility.pickAimedAt(aimingEntity, entitiesNearby.stream())
-					.forEach(aimedAt::add);
+					aimedAt = CrazyDBrokenFixableEntityFixAbility.pickAimedAt(aimingEntity, entitiesNearby.stream()).toList();
 				}
 			}
 		}
+		this.aimedAt = aimedAt;
 	}
 
 	@Override
