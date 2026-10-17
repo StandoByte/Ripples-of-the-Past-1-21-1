@@ -5,42 +5,55 @@ import java.util.OptionalInt;
 import javax.annotation.Nonnull;
 
 import com.github.standobyte.jojo.client.particle.CustomParticlesHelper;
+import com.github.standobyte.jojo.customobjects.entity_projectile.ModdedProjectileEntity;
 import com.github.standobyte.jojo.entityattachment.syncheddata.DataParameter;
 import com.github.standobyte.jojo.init.ModEntityTypes;
 import com.github.standobyte.jojo.powersystem.standpower.StandPower;
+import com.github.standobyte.jojo.powersystem.standpower.StandUtil;
 import com.github.standobyte.jojo.util.functions.NBTUtil;
-import com.github.standobyte.jojo.util.objects_mc.EntityResolver;
+import com.github.standobyte.jojo.util.objects_mc.EntityResolverSyncable;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
-import net.minecraft.network.syncher.SynchedEntityData.Builder;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
 
 public class CrazyDBrokenFixableEntity extends Entity implements IEntityWithComplexSpawn {
+	protected static final DataParameter<Integer> STAND_USER_ID = EntityResolverSyncable.defineEntityIdStaticAccessor(CrazyDBrokenFixableEntity.class);
 	protected static final DataParameter<OptionalInt> BEING_FIXED_FOR_DURATION = DataParameter.defineId(
 			CrazyDBrokenFixableEntity.class, EntityDataSerializers.OPTIONAL_UNSIGNED_INT, OptionalInt.empty());
     
 	protected FixableEntityType fixableType = FixableEntityType.EYE_OF_ENDER;
 	protected ItemStack item = ItemStack.EMPTY;
-	protected EntityResolver fixingStandUser = new EntityResolver();
+	protected final EntityResolverSyncable fixingStandUser;
 	public int lifeTime;
 	public int fixingTickCount;
 
 	public CrazyDBrokenFixableEntity(EntityType<?> entityType, Level level) {
 		super(entityType, level);
+		fixingStandUser = new EntityResolverSyncable(entityData, STAND_USER_ID.param);
 	}
 
 	public CrazyDBrokenFixableEntity(FixableEntityType fixableType, Level level) {
 		this(ModEntityTypes.CD_BROKEN_FIXABLE_ENTITY.get(), level);
 		initFixableType(fixableType);
+	}
+
+	@Override
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		STAND_USER_ID.define(builder);
+		BEING_FIXED_FOR_DURATION.define(builder);
 	}
 	
 	public enum FixableEntityType {
@@ -57,10 +70,7 @@ public class CrazyDBrokenFixableEntity extends Entity implements IEntityWithComp
 	public void initFixableType(FixableEntityType type) {
 		if (type != null) {
 			this.fixableType = type;
-			this.lifeTime = switch (type) {
-				case EYE_OF_ENDER -> 6000;
-				case FIREWORK_ROCKET -> 24000;
-			};
+			this.lifeTime = 6000;
 		}
 	}
 	
@@ -75,10 +85,6 @@ public class CrazyDBrokenFixableEntity extends Entity implements IEntityWithComp
 	
 	public ItemStack getItem() {
 		return item;
-	}
-	
-	public void initStandUser(LivingEntity standUser) {
-		this.fixingStandUser.setEntity(standUser);
 	}
 	
 	
@@ -117,16 +123,28 @@ public class CrazyDBrokenFixableEntity extends Entity implements IEntityWithComp
 			LivingEntity standUser = fixingStandUser.getEntityLiving(level);
 			StandPower standPower = StandPower.get(standUser);
 			int exp = 0;
+			ItemStack item = getItem();
 			switch (fixableType) {
 				case EYE_OF_ENDER -> {
-					ItemStack eyeOfEnderItem = getItem();
-					if (!eyeOfEnderItem.isEmpty()) {
-						level.addFreshEntity(new ItemEntity(level, getX(), getY(), getZ(), eyeOfEnderItem));
+					if (!item.isEmpty()) {
+						level.addFreshEntity(new ItemEntity(level, getX(), getY(), getZ(), item));
 						exp = 10;
 					}
 				}
 				case FIREWORK_ROCKET -> {
-					
+					if (!item.isEmpty()) {
+						FireworkRocketEntity firework = new FireworkRocketEntity(level, 
+								item, standUser, getX(), getY(), getZ(), true);
+						LivingEntity aimingEntity = StandUtil.getStandIfManuallyControlled(standUser);
+						if (aimingEntity != null) {
+							Vec2 rotation = CrazyDBrokenFixableEntityFixAbility.shootRotations(this, aimingEntity, 1);
+							float xRot = rotation.x;
+							float yRot = rotation.y;
+							ModdedProjectileEntity.shootFromRotation(firework, null, xRot, yRot, 1.6f, 0);
+						}
+						level.addFreshEntity(firework);
+						exp = 10;
+					}
 				}
 			}
 			
@@ -138,8 +156,9 @@ public class CrazyDBrokenFixableEntity extends Entity implements IEntityWithComp
 		}
 	}
 	
-	public void setStartedFixing(int ticks) {
+	public void setStartedFixing(int ticks, LivingEntity standUser) {
 		if (!level().isClientSide()) {
+			fixingStandUser.setEntity(standUser);
 			entityData.set(BEING_FIXED_FOR_DURATION.param, OptionalInt.of(ticks));
 		}
 	}
@@ -149,40 +168,32 @@ public class CrazyDBrokenFixableEntity extends Entity implements IEntityWithComp
 	}
 
 
-	@Override
-	protected void defineSynchedData(Builder builder) {
-		BEING_FIXED_FOR_DURATION.define(builder);
-	}
-
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
     	super.onSyncedDataUpdated(key);
     	Level level = level();
-    	if (key == BEING_FIXED_FOR_DURATION.param) {
+    	
+    	if (fixingStandUser.onSynchedDataUpdated(key)) {}
+    	else if (key == BEING_FIXED_FOR_DURATION.param) {
     		if (level.isClientSide()) {
     			OptionalInt setFixDuration = entityData.get(BEING_FIXED_FOR_DURATION.param);
     			boolean isBeingFixed = setFixDuration.isPresent();
     			if (isBeingFixed) {
     				int fixDuration = setFixDuration.getAsInt();
-    				switch (fixableType) {
-    					case EYE_OF_ENDER -> {
-    						double x = this.getX();
-    						double y = this.getY();
-    						double z = this.getZ();
-
-    						ItemStack item = getItem();
-    						for (int i = 0; i < 16; i++) {
-    							double xOffset = random.nextGaussian() * 1.2;
-    							double yOffset = random.nextGaussian() * 1.6;
-    							double zOffset = random.nextGaussian() * 1.2;
-    							CustomParticlesHelper.addItemParticleNoGravity(item, 
-    									x + xOffset, y + yOffset, z + zOffset, 
-    									-xOffset / (fixDuration - 1), -yOffset / (fixDuration - 1), -zOffset / (fixDuration - 1), fixDuration);
-    						}
-    					}
-    					case FIREWORK_ROCKET -> {
-    						
-    					}
+    				Vec3 particlesPos = switch (fixableType) {
+    					case EYE_OF_ENDER -> position();
+    					case FIREWORK_ROCKET -> position();
+    				};
+    				if (particlesPos != null) {
+						ItemStack item = getItem();
+						for (int i = 0; i < 16; i++) {
+							double xOffset = random.nextGaussian() * 1.2;
+							double yOffset = random.nextGaussian() * 1.6;
+							double zOffset = random.nextGaussian() * 1.2;
+							CustomParticlesHelper.addItemParticleNoGravity(item, 
+									particlesPos.x + xOffset, particlesPos.y + yOffset, particlesPos.z + zOffset, 
+									-xOffset / (fixDuration - 1), -yOffset / (fixDuration - 1), -zOffset / (fixDuration - 1), fixDuration);
+						}
     				}
     			}
     		}
@@ -195,6 +206,7 @@ public class CrazyDBrokenFixableEntity extends Entity implements IEntityWithComp
 		buffer.writeVarInt(tickCount);
 		buffer.writeVarInt(fixingTickCount);
 		ItemStack.OPTIONAL_STREAM_CODEC.encode(buffer, item);
+		fixingStandUser.writeNetwork(buffer);
 	}
 
 	@Override
@@ -203,6 +215,7 @@ public class CrazyDBrokenFixableEntity extends Entity implements IEntityWithComp
 		tickCount = additionalData.readVarInt();
 		fixingTickCount = additionalData.readVarInt();
 		item = ItemStack.OPTIONAL_STREAM_CODEC.decode(additionalData);
+		fixingStandUser.readNetwork(additionalData);
 	}
 
 	@Override

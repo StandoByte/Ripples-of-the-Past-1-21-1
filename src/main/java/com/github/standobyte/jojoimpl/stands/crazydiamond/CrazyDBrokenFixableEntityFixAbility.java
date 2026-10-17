@@ -1,5 +1,6 @@
 package com.github.standobyte.jojoimpl.stands.crazydiamond;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
@@ -26,6 +27,7 @@ import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntityAbility;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandOffsetFromUser;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
+import com.github.standobyte.jojo.util.functions.MathUtil;
 import com.github.standobyte.jojo.util.functions_network.NetworkUtil;
 import com.github.standobyte.jojoimpl.stands._entitybase.StandEntityBarrageAbility;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -40,6 +42,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 
 public class CrazyDBrokenFixableEntityFixAbility extends StandEntityAbility {
@@ -122,6 +125,13 @@ public class CrazyDBrokenFixableEntityFixAbility extends StandEntityAbility {
 				.stream();
 	}
 	
+	public static Vec2 shootRotations(Entity fixableProjectileEntity, LivingEntity aimingEntity, float partialTick) {
+		float xRot = partialTick == 1 ? aimingEntity.getXRot() : Mth.lerp(partialTick, aimingEntity.xRotO, aimingEntity.getXRot());
+		float yRot = partialTick == 1 ? aimingEntity.getYRot() : Mth.rotLerp(partialTick, aimingEntity.yRotO, aimingEntity.getYRot());
+		
+		return new Vec2(xRot, yRot);
+	}
+	
 	
 	public static Stream<CrazyDBrokenFixableEntity> clGetAimedAtCached() {
 		return ModMarkers.crazyDBrokenFixableEntityMarker.aimedAt.stream();
@@ -146,34 +156,53 @@ public class CrazyDBrokenFixableEntityFixAbility extends StandEntityAbility {
 
 	public static class FixingItem extends EntityActionInstance {
 		protected int[] entitiesToFixIds;
+		protected List<CrazyDBrokenFixableEntity> entitiesFixing = new ArrayList<>();
 		protected Vec3 closestFixableEntityPos;
 
 		public FixingItem(EntityActionType ability) {
 			super(ability);
 		}
 
+		// receiving user client's input on server
 		@Override
 		public void extraClientInput(FriendlyByteBuf input) {
 			entitiesToFixIds = NetworkUtil.readIntArray(input);
+		}
+		
+		// sending from server to all clients tracking the stand
+		// (yes, back to the user too, the method above only runs on server)
+		@Override
+		public void toBuf(FriendlyByteBuf buf) {
+			NetworkUtil.writeIntArray(buf, entitiesToFixIds);
+		}
+
+		@Override
+		public void fromBuf(FriendlyByteBuf buf) {
+			entitiesToFixIds = NetworkUtil.readIntArray(buf);
 		}
 
 		@Override
 		public void onActionSet(EntityActionInstance prevAction) {
 			Level level = level();
+			
+			for (int id : entitiesToFixIds) {
+				Entity entity = level.getEntity(id);
+				if (entity instanceof CrazyDBrokenFixableEntity fixableEntity) {
+					entitiesFixing.add(fixableEntity);
+				}
+			}
+			
 			if (!level.isClientSide()) {
+				int ticks = (int) phasesLength.getFloat(ActionPhase.PERFORM);
 				Vec3 standPos = performer.getEyePosition();
 				CrazyDBrokenFixableEntity closestEntity = null;
 				double closestEntityDistSqr = 0;
-				for (int id : entitiesToFixIds) {
-					Entity entity = level.getEntity(id);
-					if (entity instanceof CrazyDBrokenFixableEntity fixableEntity) {
-						int ticks = (int) phasesLength.getFloat(ActionPhase.PERFORM);
-						fixableEntity.setStartedFixing(ticks);
-						double distSqr = fixableEntity.distanceToSqr(standPos);
-						if (closestEntity == null || distSqr < closestEntityDistSqr) {
-							closestEntity = fixableEntity;
-							closestEntityDistSqr = distSqr;
-						}
+				for (CrazyDBrokenFixableEntity fixableEntity : entitiesFixing) {
+					fixableEntity.setStartedFixing(ticks, getPowerUser());
+					double distSqr = fixableEntity.distanceToSqr(standPos);
+					if (closestEntity == null || distSqr < closestEntityDistSqr) {
+						closestEntity = fixableEntity;
+						closestEntityDistSqr = distSqr;
 					}
 				}
 				
@@ -214,8 +243,23 @@ public class CrazyDBrokenFixableEntityFixAbility extends StandEntityAbility {
 		public void actionTick() {
 			if (phase == ActionPhase.PERFORM) {
 				Level level = level();
-				if (performer instanceof StandEntity stand && level.isClientSide() && ClientGlobals.canHearStands) {
-					if (curPhaseTick % StandEntityBarrageAbility.HIT_SOUNDS_INTERVAL == 0) {
+				
+				for (CrazyDBrokenFixableEntity entity : entitiesFixing) {
+					switch (entity.getFixableType()) {
+						case FIREWORK_ROCKET -> {
+							Vec3 eyePos = performer.getEyePosition();
+							Vec3 offset = performer.calculateViewVector(0, performer.getYRot()).scale(entity.getBbWidth() + 0.5);
+							Vec3 moveTowardsPos = eyePos.add(offset);
+							Vec3 moveTo = MathUtil.moveTowards(entity.position(), moveTowardsPos, 0.25);
+							entity.setPos(moveTo.x, moveTo.y, moveTo.z);
+						}
+						default -> {}
+					}
+				}
+				
+				if (performer instanceof StandEntity stand) {
+					if (level.isClientSide() && ClientGlobals.canHearStands
+							&& curPhaseTick % StandEntityBarrageAbility.HIT_SOUNDS_INTERVAL == 0) {
 						level.playLocalSound(stand.getX(), stand.getEyeY(), stand.getZ(), ClientsideSoundsHelper.withStandSkin(
 								ModSoundEvents.STAND_PUNCH_BARRAGE.get(), stand), 
 								stand.getSoundSource(), 1, 1, false);
