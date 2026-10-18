@@ -211,9 +211,10 @@ public class CrazyDBrokenFixableEntity extends Entity implements IEntityWithComp
 							double xOffset = random.nextGaussian() * 1.2;
 							double yOffset = random.nextGaussian() * 1.6;
 							double zOffset = random.nextGaussian() * 1.2;
-							CustomParticlesHelper.addItemParticleNoGravity(item, 
+							Object particle = CustomParticlesHelper.addItemParticleNoGravity(item, 
 									particlesPos.x + xOffset, particlesPos.y + yOffset, particlesPos.z + zOffset, 
 									-xOffset * speedMult, -yOffset * speedMult, -zOffset * speedMult, fixDuration);
+							CustomParticlesHelper.tieToEntity(particle, this);
 						}
     				}
     			}
