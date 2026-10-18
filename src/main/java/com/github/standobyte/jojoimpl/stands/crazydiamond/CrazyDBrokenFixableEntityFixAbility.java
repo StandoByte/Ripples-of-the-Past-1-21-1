@@ -27,7 +27,6 @@ import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntityAbility;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandOffsetFromUser;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
-import com.github.standobyte.jojo.util.functions.MathUtil;
 import com.github.standobyte.jojo.util.functions_network.NetworkUtil;
 import com.github.standobyte.jojoimpl.stands._entitybase.StandEntityBarrageAbility;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -243,19 +242,6 @@ public class CrazyDBrokenFixableEntityFixAbility extends StandEntityAbility {
 		public void actionTick() {
 			if (phase == ActionPhase.PERFORM) {
 				Level level = level();
-				
-				for (CrazyDBrokenFixableEntity entity : entitiesFixing) {
-					switch (entity.getFixableType()) {
-						case FIREWORK_ROCKET -> {
-							Vec3 eyePos = performer.getEyePosition();
-							Vec3 offset = performer.calculateViewVector(0, performer.getYRot()).scale(entity.getBbWidth() + 0.5);
-							Vec3 moveTowardsPos = eyePos.add(offset);
-							Vec3 moveTo = MathUtil.moveTowards(entity.position(), moveTowardsPos, 0.25);
-							entity.setPos(moveTo.x, moveTo.y, moveTo.z);
-						}
-						default -> {}
-					}
-				}
 				
 				if (performer instanceof StandEntity stand) {
 					if (level.isClientSide() && ClientGlobals.canHearStands

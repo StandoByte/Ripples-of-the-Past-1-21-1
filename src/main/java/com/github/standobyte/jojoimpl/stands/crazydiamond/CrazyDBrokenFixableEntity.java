@@ -10,6 +10,7 @@ import com.github.standobyte.jojo.entityattachment.syncheddata.DataParameter;
 import com.github.standobyte.jojo.init.ModEntityTypes;
 import com.github.standobyte.jojo.powersystem.standpower.StandPower;
 import com.github.standobyte.jojo.powersystem.standpower.StandUtil;
+import com.github.standobyte.jojo.util.functions.MathUtil;
 import com.github.standobyte.jojo.util.functions.NBTUtil;
 import com.github.standobyte.jojo.util.objects_mc.EntityResolverSyncable;
 
@@ -113,6 +114,25 @@ public class CrazyDBrokenFixableEntity extends Entity implements IEntityWithComp
 					CrazyDHealAbility.addParticlesAround(this);
 				}
 			}
+			
+			/* the motion needs to be handled in the entity tick itself;
+			 * if we put it to the stand action itself, the motion will be jittery in case the stand entity ticks before this
+			 */
+			LivingEntity fixingStandUser = this.fixingStandUser.getEntityLiving(level);
+			LivingEntity fixingStand = StandUtil.getSummonedStand(fixingStandUser);
+			if (fixingStandUser != null) {
+				switch (this.getFixableType()) {
+					case FIREWORK_ROCKET -> {
+						Vec3 eyePos = fixingStand.getEyePosition();
+						Vec3 offset = fixingStand.calculateViewVector(0, fixingStand.getYRot()).scale(this.getBbWidth() + 1.5);
+						Vec3 moveTowardsPos = eyePos.add(offset);
+						Vec3 moveTo = MathUtil.moveTowards(this.position(), moveTowardsPos, 0.25);
+						this.setPos(moveTo.x, moveTo.y, moveTo.z);
+					}
+					default -> {}
+				}
+			}
+			
 			++fixingTickCount;
 		}
 	}
@@ -186,13 +206,14 @@ public class CrazyDBrokenFixableEntity extends Entity implements IEntityWithComp
     				};
     				if (particlesPos != null) {
 						ItemStack item = getItem();
+						double speedMult = 1.0 / (fixDuration - 1);
 						for (int i = 0; i < 16; i++) {
 							double xOffset = random.nextGaussian() * 1.2;
 							double yOffset = random.nextGaussian() * 1.6;
 							double zOffset = random.nextGaussian() * 1.2;
 							CustomParticlesHelper.addItemParticleNoGravity(item, 
 									particlesPos.x + xOffset, particlesPos.y + yOffset, particlesPos.z + zOffset, 
-									-xOffset / (fixDuration - 1), -yOffset / (fixDuration - 1), -zOffset / (fixDuration - 1), fixDuration);
+									-xOffset * speedMult, -yOffset * speedMult, -zOffset * speedMult, fixDuration);
 						}
     				}
     			}
