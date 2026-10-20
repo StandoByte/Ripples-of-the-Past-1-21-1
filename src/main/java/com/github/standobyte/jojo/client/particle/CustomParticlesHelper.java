@@ -8,9 +8,7 @@ import javax.annotation.Nullable;
 import com.github.standobyte.jojo.client.ClientGlobals;
 import com.github.standobyte.jojo.client.particle.type.custom.BloodFromEntityParticle;
 import com.github.standobyte.jojo.client.particle.type.custom.EntityPosParticle;
-import com.github.standobyte.jojo.init.ModParticles;
 import com.github.standobyte.jojo.mixininterface.ParticleExtension;
-import com.github.standobyte.jojo.util.reflection.ClientReflection;
 import com.github.standobyte.jojoimpl.stands.crazydiamond.client.CrazyDRestorationHandItemParticle;
 
 import net.minecraft.client.Camera;
@@ -43,28 +41,13 @@ public abstract class CustomParticlesHelper {
 
 	protected static final Map<ResourceLocation, SpriteSet> SPRITE_SETS = new HashMap<>();
 
-	public static void saveSprites(Minecraft mc) {
-		Map<ResourceLocation, ? extends SpriteSet> spritesMap = ClientReflection.getSpriteSets(mc.particleEngine);
-		CustomParticlesHelper.saveSprites(spritesMap, ModParticles.MENACING.get());
-		CustomParticlesHelper.saveSprites(spritesMap, ModParticles.CD_RESTORATION.get());
-		CustomParticlesHelper.saveSprites(spritesMap, ModParticles.HAMON_SPARK.get());
-		CustomParticlesHelper.saveSprites(spritesMap, ModParticles.HAMON_SPARK_BLUE.get());
-		CustomParticlesHelper.saveSprites(spritesMap, ModParticles.HAMON_SPARK_YELLOW.get());
-		CustomParticlesHelper.saveSprites(spritesMap, ModParticles.HAMON_SPARK_RED.get());
-		CustomParticlesHelper.saveSprites(spritesMap, ModParticles.HAMON_SPARK_SILVER.get());
-		CustomParticlesHelper.saveSprites(spritesMap, ModParticles.HAMON_AURA.get());
-		CustomParticlesHelper.saveSprites(spritesMap, ModParticles.HAMON_AURA_BLUE.get());
-		CustomParticlesHelper.saveSprites(spritesMap, ModParticles.HAMON_AURA_YELLOW.get());
-		CustomParticlesHelper.saveSprites(spritesMap, ModParticles.HAMON_AURA_RED.get());
-		CustomParticlesHelper.saveSprites(spritesMap, ModParticles.HAMON_AURA_SILVER.get());
-		CustomParticlesHelper.saveSprites(spritesMap, ModParticles.HAMON_AURA_GREEN.get());
-		CustomParticlesHelper.saveSprites(spritesMap, ModParticles.HAMON_AURA_RAINBOW.get());
-	}
-
 	public static SpriteSet getSavedSpriteSet(ParticleType<?> particleType) {
-		return SPRITE_SETS.get(BuiltInRegistries.PARTICLE_TYPE.getKey(particleType));
+		ResourceLocation key = BuiltInRegistries.PARTICLE_TYPE.getKey(particleType);
+		ParticleEngine particleEngine = Minecraft.getInstance().particleEngine;
+		return particleEngine.spriteSets.get(key);
 	}
 
+	@Deprecated
 	public static void saveSprites(Map<ResourceLocation, ? extends SpriteSet> sprites, ParticleType<?> particleType) {
 		ResourceLocation key = BuiltInRegistries.PARTICLE_TYPE.getKey(particleType);
 		SPRITE_SETS.put(key, sprites.get(key));
