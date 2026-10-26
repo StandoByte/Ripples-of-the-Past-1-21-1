@@ -7,7 +7,6 @@ import java.util.stream.Stream;
 
 import com.github.standobyte.jojo.client.ClientGlobals;
 import com.github.standobyte.jojo.client.ModMarkers;
-import com.github.standobyte.jojo.client.input.AbilityInputState;
 import com.github.standobyte.jojo.client.sound.ClientsideSoundsHelper;
 import com.github.standobyte.jojo.client.sound.sounds.EntityStoppableSoundInstance;
 import com.github.standobyte.jojo.init.ModSoundEvents;
@@ -51,6 +50,7 @@ public class CrazyDBrokenFixableEntityFixAbility extends StandEntityAbility {
 		setDefaultPhaseLength(ActionPhase.PERFORM, 15);
 		setDefaultPhaseLength(ActionPhase.RECOVERY, StandEntityBarrageAbility.RECOVERY_LENGTH);
 		anim = ActionAnimIdentifier.getOrCreate("barrage");
+		isReplacingAnotherMoveOnClientSide = true;
 	}
 	
 	@Override
@@ -67,13 +67,6 @@ public class CrazyDBrokenFixableEntityFixAbility extends StandEntityAbility {
 		}
 		
 		return this;
-	}
-	
-	@Override
-	public AbilityInputState cl_abilityInputState(Power<?> context) {
-		AbilityInputState state = super.cl_abilityInputState(context);
-		state.setFlag(AbilityInputState.CLIENT_SIDE_SUB_ABILITY_REPLACEMENT, true);
-		return state;
 	}
 	
 	@Override

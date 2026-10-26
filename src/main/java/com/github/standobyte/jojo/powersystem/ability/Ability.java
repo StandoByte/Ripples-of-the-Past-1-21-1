@@ -43,6 +43,7 @@ public class Ability {
 	
 	public AbilityUsageGroup usageGroup = AbilityUsageGroup.SPECIAL;
 	public boolean isSubAbility = false;
+	public boolean isReplacingAnotherMoveOnClientSide = false;
 	
 	@Nullable public AbilityStandFinisherData isStandFinisherOf = null;
 	
@@ -198,6 +199,9 @@ public class Ability {
 		if (InputHandler.inputsDisabled || InputHandler.isNonWheelScreenOpened()) {
 			state.setFlag(AbilityInputState.IS_ACTIVE, false);
 			state.setFlag(AbilityInputState.VISIBLE_WHEN_INACTIVE, true);
+		}
+		if (isReplacingAnotherMoveOnClientSide) {
+			state.setFlag(AbilityInputState.CLIENT_SIDE_SUB_ABILITY_REPLACEMENT, true);
 		}
 		return state;
 	}
