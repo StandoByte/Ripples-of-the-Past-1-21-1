@@ -140,11 +140,11 @@ public class CrazyDRestoreTerrainAbility extends StandEntityAbility {
 		// FIXME (1.16.5) try to mitigate the fps drops when lots of blocks are restored simultaneously
 		@Override
 		public void actionTick() {
-			LivingEntity user = getPowerUser();
-			Level level = user.level();
 			StandEntity stand = performer instanceof StandEntity __ ? __ : null;
+			Level level = level();
 			if (!level.isClientSide()) {
 				if (phase == ActionPhase.PERFORM) {
+					LivingEntity user = getPowerUser();
 					StandPower userPower = StandPower.get(user);
 					ServerLevel serverLevel = (ServerLevel) level;
 					
