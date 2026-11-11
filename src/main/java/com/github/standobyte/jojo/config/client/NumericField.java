@@ -2,6 +2,7 @@ package com.github.standobyte.jojo.config.client;
 
 import java.math.BigDecimal;
 import java.util.function.Function;
+import java.util.function.IntConsumer;
 
 import javax.annotation.Nullable;
 
@@ -16,6 +17,7 @@ import com.github.standobyte.jojo.config.core.types.ConfigInt;
 import com.github.standobyte.jojo.powersystem.ability.condition.ConditionCheck;
 import com.github.standobyte.jojo.util.functions.JSONUtil;
 import com.google.gson.JsonPrimitive;
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.datafixers.util.Either;
 
 import net.minecraft.client.Minecraft;
@@ -114,7 +116,7 @@ public class NumericField extends EditBox {
 					if (validation.positive()) {
 						if (!Objects.equal(configOption.get(), newValue)) {
 							this._prevRecordedConfigValue = newValue;
-							configOption.set(newValue);
+							configOption.setWithCallback(newValue, Minecraft.getInstance().player);
 							// FIXME the decimals will probably get screwed by floating point error anyway because the value is still sent to the server as a double number... fuck...
 						}
 						color = EditBox.DEFAULT_TEXT_COLOR;
@@ -136,6 +138,41 @@ public class NumericField extends EditBox {
 		
 		this.setValue(String.valueOf(configOption.get()));
 	}
+	
+	public void forInt(int minValue, int maxValue, IntConsumer onEdited) {
+		Function<String, Integer> parser = val -> val.isEmpty() ? Integer.valueOf(0) : Integer.valueOf(val);
+		boolean allowNegative = minValue < 0;
+		
+		this.valueParser = parser;
+		
+		this.setFilter(newValueString -> {
+			try {
+				parser.apply(newValueString);
+				return true;
+			} catch (final NumberFormatException e) {
+				return isPartialNumber(newValueString, allowNegative);
+			}
+		});
+		
+		this.setResponder(newValueString -> {
+			int color = 0xFFFF0000;
+			Tooltip tooltip = null;
+			
+			try {
+				Integer newValue = parser.apply(newValueString);
+				if (newValue != null && newValue >= minValue && newValue <= maxValue) {
+					color = EditBox.DEFAULT_TEXT_COLOR;
+					onEdited.accept(newValue);
+				}
+			} catch (final NumberFormatException e) {
+				// field probably is just empty/partial, ignore that
+			}
+			
+			this.setTextColor(color);
+			this.setTooltip(tooltip);
+		});
+	}
+	
 
 	public static boolean isPartialNumber(String value, boolean allowNegative) {
 		return switch (value) {
@@ -151,6 +188,27 @@ public class NumericField extends EditBox {
 			default -> false;
 		};
 	}
+	
+	
+	@Override
+	protected boolean isValidClickButton(int button) {
+		return true;
+	}
+
+    @Override
+    public void onClick(double mouseX, double mouseY, int mouseButton) {
+    	switch (mouseButton) {
+    		case InputConstants.MOUSE_BUTTON_LEFT -> {
+    			super.onClick(mouseX, mouseY, mouseButton);
+    		}
+    		case InputConstants.MOUSE_BUTTON_RIGHT -> {
+    			if (configOption != null) {
+    				configOption.resetWithCallback(Minecraft.getInstance().player);
+    			}
+    			setFocused(false);
+    		}
+    	}
+    }
 
 
 	@FunctionalInterface

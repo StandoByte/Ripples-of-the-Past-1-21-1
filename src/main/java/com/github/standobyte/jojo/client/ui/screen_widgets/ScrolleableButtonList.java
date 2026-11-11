@@ -8,6 +8,7 @@ import com.github.standobyte.jojo.client.ui.screen_widgets.ScrolleableButtonList
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractSelectionList;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.ContainerObjectSelectionList;
 import net.minecraft.client.gui.components.Renderable;
@@ -16,6 +17,7 @@ import net.minecraft.client.gui.layouts.LayoutElement;
 import net.minecraft.client.gui.narration.NarratableEntry;
 
 public class ScrolleableButtonList extends ContainerObjectSelectionList<ScrolleableButtonList.EntryWithButtons> {
+	public static final int SCROLL_BAR_WIDTH = AbstractSelectionList.SCROLLBAR_WIDTH;
 	public int scrollbarPosOffset = 0;
 	public boolean disableBackground = false;
 	public boolean disableSeparators = false;
@@ -91,7 +93,19 @@ public class ScrolleableButtonList extends ContainerObjectSelectionList<Scrollea
     }
 	
 	@Override
+	protected boolean isValidMouseClick(int button) {
+		return true;
+	}
+	
+	@Override
+	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+		return active && visible && super.mouseClicked(mouseX, mouseY, button);
+	}
+	
+	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+		if (!active || !visible) return false;
+		
 		if (isMouseOver(mouseX, mouseY)) {
 			ScrolleableButtonList.EntryWithButtons entry = getEntryAtPosition(mouseX, mouseY);
 			if (entry != null && entry.mouseScrolled(mouseX, mouseY, scrollX, scrollY)) {

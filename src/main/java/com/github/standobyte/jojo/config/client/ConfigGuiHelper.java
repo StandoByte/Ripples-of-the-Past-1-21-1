@@ -3,6 +3,7 @@ package com.github.standobyte.jojo.config.client;
 import java.util.Optional;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 import javax.annotation.Nullable;
 
@@ -17,6 +18,7 @@ import com.github.standobyte.jojo.client.ui.screen_widgets.ScrolleableButtonList
 import com.github.standobyte.jojo.client.ui.screen_widgets.ScrolleableButtonList.Renderable2;
 import com.github.standobyte.jojo.client.ui.utils.Alignment;
 import com.github.standobyte.jojo.client.ui.utils.GuiIcon;
+import com.github.standobyte.jojo.client.ui.utils.OnButtonClick;
 import com.github.standobyte.jojo.client.ui.utils.tooltip.MultiLineScreenTooltip;
 import com.github.standobyte.jojo.config.BoolOrPlayerPref;
 import com.github.standobyte.jojo.config.ModConfigInterface;
@@ -38,6 +40,8 @@ import com.github.standobyte.jojo.powersystem.ability.Ability;
 import com.github.standobyte.jojo.powersystem.standpower.StandStats;
 import com.github.standobyte.jojo.powersystem.standpower.StandStats.StatWithValue;
 import com.github.standobyte.jojo.powersystem.standpower.type.StandType;
+import com.github.standobyte.jojo.util.functions.EnumUtil;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import it.unimi.dsi.fastutil.objects.Object2CharArrayMap;
 import it.unimi.dsi.fastutil.objects.Object2CharMap;
@@ -45,7 +49,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.network.chat.CommonComponents;
@@ -79,6 +82,7 @@ public class ConfigGuiHelper {
 		screen.addConfigWidget(list);
 		return list;
 	}
+	
 	
 	public static ModConfig<?, ?, ?> getStandConfig(@Nullable StandType standType) {
 		return standType != null ? ConfigEventHandler.ALL_CONFIGS.getStandConfig(standType.getId()) : null;
@@ -199,57 +203,104 @@ public class ConfigGuiHelper {
 	}
 	
 	
-	public void addBooleanOptionButton(ConfigBool cfgOption, 
+	public ConfigButton addBooleanOptionButton(ConfigBool cfgOption, 
 			ModConfigType type, @Nullable String icon) {
-		addOptionButton(cfgOption, type, icon, 
+		return addBooleanOptionButton(cfgOption, type, icon, icon);
+	}
+	
+	public ConfigButton addBooleanOptionButton(ConfigBool cfgOption, 
+			ModConfigType type, @Nullable String iconTrue, @Nullable String iconFalse) {
+		return addOptionButton(cfgOption, type, 
+				value -> value ? iconTrue : iconFalse, 
 				option -> {
 					option.set(!option.get());
 				},
-				(Component name, Boolean value) -> CommonComponents.optionStatus(name, value));
+				cfgOption::makeButtonMessage);
 	}
 	
-	public void addBooleanOrPlayerPreferenceOptionButton(ConfigEnum<BoolOrPlayerPref> cfgOption, 
+	
+	public ConfigButton addBooleanOrPlayerPreferenceOptionButton(ConfigEnum<BoolOrPlayerPref> cfgOption, 
 			ModConfigType type, @Nullable String icon) {
-		addOptionButton(cfgOption, type, icon, 
+		return addBooleanOrPlayerPreferenceOptionButton(cfgOption, type, icon, icon, icon);
+	}
+	
+	public ConfigButton addBooleanOrPlayerPreferenceOptionButton(ConfigEnum<BoolOrPlayerPref> cfgOption, 
+			ModConfigType type, @Nullable String iconTrue, @Nullable String iconFalse, @Nullable String iconPlayerPref) {
+		return addOptionButton(cfgOption, type, 
+				value -> switch (value) {
+					case TRUE -> iconTrue;
+					case FALSE -> iconFalse;
+					case PLAYER_PREFERENCE -> iconPlayerPref;
+				}, 
 				option -> {
-					BoolOrPlayerPref[] values = BoolOrPlayerPref.values();
-					BoolOrPlayerPref val = option.get();
-					BoolOrPlayerPref nextVal = values[(val.ordinal() + 1) % values.length];
-					option.set(nextVal);
+					option.set(EnumUtil.getNextWrapped(option.get(), cfgOption.enumConstants));
 				}, 
 				(Component name, BoolOrPlayerPref value) -> value.optionStatus(name));
 	}
 
-	public <T extends Enum<T>> void addEnumOptionButton(ConfigEnum<T> cfgOption, 
+	
+	public <T extends Enum<T>> ConfigButton addEnumOptionButton(ConfigEnum<T> cfgOption, 
 			ModConfigType type, @Nullable String icon) {
-		Class<T> enumClass = cfgOption.enumClass;
-		addOptionButton(cfgOption, type, icon, 
-				option -> {
-					T[] values = enumClass.getEnumConstants();
-					T val = option.get();
-					T nextVal = values[(val.ordinal() + 1) % values.length];
-					option.set(nextVal);
-				}, 
-				(Component name, T value) -> Component.translatable("options.generic_value", name, 
-						Component.translatable(getPrefix(modId, type) + ".option." + value.name().toLowerCase())));
+		return addEnumOptionButton_dynIcon(cfgOption, type, value -> icon);
 	}
 	
-	public <T> void addOptionButton(ConfigOption<T> option, 
+	public <T extends Enum<T>> ConfigButton addEnumOptionButton_dynIcon(ConfigEnum<T> cfgOption, 
+			ModConfigType type, Function<T, String> iconSwitch) {
+		return addOptionButton(cfgOption, type, 
+				iconSwitch, 
+				option -> {
+					option.set(EnumUtil.getNextWrapped(option.get(), cfgOption.enumConstants));
+				}, 
+				(Component name, T value) -> Component.translatable("options.generic_value", name, 
+						Component.translatable(getPrefix(modId, type)
+								+ "." + cfgOption.getFieldName()
+								+ ".option." + value.name().toLowerCase())));
+	}
+	
+	
+	@Deprecated
+	public <T> ConfigButton addOptionButton(ConfigOption<T> option, 
 			ModConfigType type, @Nullable String icon, 
 			Consumer<ConfigOption<T>> changeValueOnClick, 
 			BiFunction<Component, T, MutableComponent> getValueMessage) {
+		return addOptionButton(option, 
+				type, value -> icon, 
+				changeValueOnClick, 
+				getValueMessage);
+	}
+	
+	public <T> ConfigButton addOptionButton(ConfigOption<T> option, 
+			ModConfigType type, Function<T, String> getIcon, 
+			Consumer<ConfigOption<T>> changeValueOnClick, 
+			BiFunction<Component, T, MutableComponent> getValueMessage) {
+		Component name = makeName(option, modId, type);
+		Component tooltipBody = makeTooltipBody(option, modId, type);
+		
+		OnButtonClick onPress = (b, mouseButton) -> {
+			switch (mouseButton) {
+				case InputConstants.MOUSE_BUTTON_LEFT -> {
+					changeValueOnClick.accept(option);
+					option.onChanged(Minecraft.getInstance().player);
+				}
+				case InputConstants.MOUSE_BUTTON_RIGHT -> {
+					option.resetWithCallback(Minecraft.getInstance().player);
+				}
+			}
+		};
+		
+		ConfigButton button = new ConfigButton(-1, -1, -1, -1, 
+				name, getIcon, 
+				onPress, tooltipBody, 
+				type, option, (BiFunction<Component, Object, MutableComponent>) getValueMessage);
+		addButton(button);
+		return button;
+	}
+	
+	public void addButton(ScrollingStringButton button) {
 		if (curEntry == null) {
 			curEntry = new EntryWithButtons();
 			list.addEntry(curEntry);
 		}
-		
-		Component name = Component.translatable(getPrefix(modId, type) +  "." + option.getFieldName());
-		Component tooltip = Component.translatable(getPrefix(modId, type) + "." + option.getFieldName() + ".tooltip");
-		Component nameWithSprite = icon != null ? prependIcon(name, toIconPath(icon)) : name;
-		
-		Button.OnPress onPress = b -> {
-			changeValueOnClick.accept(option);
-		};
 		
 		int buttonWidth = Math.min((screen.width - 80) / 2, 150);
 		int x = switch (curEntry.children().size()) {
@@ -258,10 +309,9 @@ public class ConfigGuiHelper {
 			default -> throw new IllegalStateException();
 		};
 		
-		ConfigButton button = new ConfigButton(-1, -1, buttonWidth, 20, 
-				name, nameWithSprite, 
-				onPress, tooltip, 
-				type, option, getValueMessage);
+		button.setWidth(buttonWidth);
+		button.setHeight(20);
+		
 		if (curEntry.children().size() == 0) {
 			button.setAlignment(Alignment.RIGHT);
 		}
@@ -270,6 +320,14 @@ public class ConfigGuiHelper {
 		if (curEntry.children().size() >= 2) {
 			curEntry = null;
 		}
+	}
+	
+	public static Component makeName(ConfigOption<?> option, String modId, ModConfigType type) {
+		return Component.translatable(getPrefix(modId, type) +  "." + option.getFieldName());
+	}
+	
+	public static Component makeTooltipBody(ConfigOption<?> option, String modId, ModConfigType type) {
+		return Component.translatable(getPrefix(modId, type) + "." + option.getFieldName() + ".tooltip");
 	}
 	
 	
@@ -307,50 +365,61 @@ public class ConfigGuiHelper {
 	}
 	
 	
-	public static Component prependIcon(Component text, ResourceLocation iconPath) {
+	public static MutableComponent prependIcon(Component text, ResourceLocation iconPath) {
 		return prependIcon(text, new GuiIcon(iconPath, 16, 16));
 	}
 	
-	public static Component prependIcon(Component text, GuiIcon icon) {
-		IconGlyphInfo spriteGlyph = new IconGlyphInfo(icon, 16, 16, 0, -4, 4);
-		//stand aim marker: new GuiIcon(iconPath, 17, 17), 17, 17, 0, -5, 5)
-		
+	public static MutableComponent prependIcon(Component text, GuiIcon icon) {
 		char spriteCode = iconSymbols.computeIfAbsent(icon.file, 
-				__ -> IconGlyphsCache.makeCharCodeFor(spriteGlyph));
+				__ -> IconGlyphsCache.makeCharCodeFor(
+						//stand aim marker: new GuiIcon(iconPath, 17, 17), 17, 17, 0, -5, 5)
+						new IconGlyphInfo(icon, 16, 16, 0, -4, 4)));
 		return Component.literal(String.valueOf(spriteCode)).append(text);
 	}
 	
 	public static class ConfigButton extends ScrollingStringButton {
-		protected ModConfigType configType;
-		protected ConfigOption<?> configOption;
-		protected Component optionNameNoSprite;
-		protected Component optionNameWithSprite;
-		protected BiFunction<Component, ?, MutableComponent> getValueMessage;
-		protected Object prevValue;
-		protected MultiLineScreenTooltip tooltip;
+		public OnButtonClick onPress2;
+		public ModConfigType configType;
+		public ConfigOption<?> configOption;
+		public Component optionName;
+		public Function<?, String> getSprite;
+		public BiFunction<Component, Object, MutableComponent> getValueMessage;
+		public Object prevValue;
+		public MultiLineScreenTooltip tooltip;
 
 		public ConfigButton(int pX, int pY, int pWidth, int pHeight, 
-				Component optionNameNoSprite, Component optionNameWithSprite, 
-				OnPress pOnPress, Component tooltipBody,
-				ModConfigType type, ConfigOption<?> configOption, BiFunction<Component, ?, MutableComponent> getValueMessage) {
+				Component optionName, Function<?, String> getSprite, 
+				OnButtonClick pOnPress, Component tooltipBody,
+				ModConfigType type, ConfigOption<?> configOption, BiFunction<Component, Object, MutableComponent> getValueMessage) {
 			super(pX, pY, pWidth, pHeight, CommonComponents.EMPTY, pOnPress, null);
+			this.onPress2 = pOnPress;
 			this.configType = type;
 			this.configOption = configOption;
-			this.optionNameNoSprite = optionNameNoSprite;
-			this.optionNameWithSprite = optionNameWithSprite;
+			this.optionName = optionName;
+			this.getSprite = getSprite;
 			this.getValueMessage = getValueMessage;
 			
 			this.tooltip = new MultiLineScreenTooltip(CommonComponents.EMPTY, tooltipBody);
 			updateMessage(configOption.get());
 			setTooltip(tooltip);
 		}
+
+
+		@Override
+	    protected boolean isValidClickButton(int button) {
+			return true;
+	    }
 		
-		protected static <T> MutableComponent makeMessage(BiFunction<Component, T, MutableComponent> getValueMessage, Component optionName, Object optionValue) {
-			return getValueMessage.apply(optionName, (T) optionValue);
+		@Override
+		public void onClick(double mouseX, double mouseY, int button) {
+			onPress2.onPress(this, button);
 		}
 		
+		
 		protected void updateMessage(Object newValue) {
-			Component message = makeMessage(getValueMessage, optionNameWithSprite, newValue);
+			String icon = getSprite != null ? ((Function<Object, String>) getSprite).apply(newValue) : null;
+			Component nameWithSprite = icon != null ? prependIcon(optionName, toIconPath(icon)) : optionName;
+			Component message = getValueMessage.apply(nameWithSprite, newValue);
 			this.setMessage(message);
 			this.tooltip.setTitle(message.copy().withStyle(ChatFormatting.BOLD));
 		}

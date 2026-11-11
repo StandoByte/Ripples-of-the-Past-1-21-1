@@ -208,7 +208,7 @@ public class StandEntityBarrageAbility extends StandEntityAbility {
 			if (isGrabVariation()) {
 				return new ActionTarget(LivingComponentGrab.getEntityGrabbedBy(stand));
 			}
-			return StandEntityPunchAbility.aimAtPunchTarget(stand);
+			return StandEntityPunchAbility.aimAtTargetInFront(stand);
 		}
 		
 		protected boolean hitEntity(ActionTarget target, DamageSource dmgSource, Level level, StandEntity stand) {
