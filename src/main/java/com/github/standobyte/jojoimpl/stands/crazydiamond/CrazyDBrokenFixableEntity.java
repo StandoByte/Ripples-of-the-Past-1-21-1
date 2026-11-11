@@ -123,11 +123,13 @@ public class CrazyDBrokenFixableEntity extends Entity implements IEntityWithComp
 			if (fixingStandUser != null) {
 				switch (this.getFixableType()) {
 					case FIREWORK_ROCKET -> {
-						Vec3 eyePos = fixingStand.getEyePosition();
-						Vec3 offset = fixingStand.calculateViewVector(0, fixingStand.getYRot()).scale(this.getBbWidth() + 1.5);
-						Vec3 moveTowardsPos = eyePos.add(offset);
-						Vec3 moveTo = MathUtil.moveTowards(this.position(), moveTowardsPos, 0.25);
-						this.setPos(moveTo.x, moveTo.y, moveTo.z);
+						if (fixingStand != null) {
+							Vec3 eyePos = fixingStand.getEyePosition();
+							Vec3 offset = fixingStand.calculateViewVector(0, fixingStand.getYRot()).scale(this.getBbWidth() + 1.5);
+							Vec3 moveTowardsPos = eyePos.add(offset);
+							Vec3 moveTo = MathUtil.moveTowards(this.position(), moveTowardsPos, 0.25);
+							this.setPos(moveTo.x, moveTo.y, moveTo.z);
+						}
 					}
 					default -> {}
 				}
