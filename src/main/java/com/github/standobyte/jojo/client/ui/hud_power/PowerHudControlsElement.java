@@ -30,7 +30,6 @@ import com.github.standobyte.jojo.client.textsymbols.IconSymbols;
 import com.github.standobyte.jojo.client.ui.DrawHotbar;
 import com.github.standobyte.jojo.client.ui.hud_power.PowerHud.AbilityHud;
 import com.github.standobyte.jojo.client.ui.utils.BlitFloat;
-import com.github.standobyte.jojo.client.ui.utils.DrawRect;
 import com.github.standobyte.jojo.client.ui.utils.GuiIcon;
 import com.github.standobyte.jojo.client.ui.utils.TextUtil;
 import com.github.standobyte.jojo.client.ui.utils.tooltip.TooltipParams;
@@ -59,6 +58,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.tooltip.BelowOrAboveWidgetTooltipPositioner;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FastColor;
@@ -208,7 +208,7 @@ public class PowerHudControlsElement extends HudElement {
 		public void addHoverTooltip(List<Component> tooltipLines, Component keyName) {
 			Ability ability = this.ability.ability;
 			Power<?> power = ClientPowerCache.getPower(ability.abilityId.powerClass());
-			Component abilityName = ability.getName(power);
+			Component abilityName = ability.getNameWithContext(power);
 			Component line = Component.translatable("ripples_hud.key_ability", keyName, abilityName)
 					.withStyle(ChatFormatting.BLACK);
 			tooltipLines.add(line);
@@ -532,9 +532,9 @@ public class PowerHudControlsElement extends HudElement {
 				Power<?> userPower = ClientPowerCache.getPower(abilityId.powerClass());
 				float cooldown = cooldowns != null ? cooldowns.getCooldownRatio(abilityId, partialTick) : 0;
 
-				AbilityBindUI bindUI = new MovesetAbilityBindUI(abilityCtx, abilitySprites.getAbilityIcon(ability, userPower, standSkin),
+				AbilityBindUI bindUI = new MovesetAbilityBindUI(abilityCtx, abilitySprites.getAbilityIconWithContext(ability, userPower, standSkin),
 						key, modifier, inputMethod,
-						bindName, Component.translatable("ripples_hud.key_ability", bindName, ability.getName(userPower)),
+						bindName, Component.translatable("ripples_hud.key_ability", bindName, ability.getNameWithContext(userPower)),
 						cooldown);
 
 				return bindUI;
@@ -703,8 +703,10 @@ public class PowerHudControlsElement extends HudElement {
 	
 	public static void renderCooldown(GuiGraphics guiGraphics, float bindX, float bindY, float cooldownRatio) {
 		if (cooldownRatio > 0) {
-			DrawRect.fillSingleRect(guiGraphics, 
-					bindX + 3, bindY + 3 + 16.0F * (1.0F - cooldownRatio), 16, 16.0F * cooldownRatio, 0x80FFFFFF);
+			float yOffset = 16.0F * (1.0F - cooldownRatio);
+			BlitFloat.fill(RenderType.guiOverlay(), guiGraphics.pose(), 
+					bindX + 3, bindY + 3 + yOffset, 
+					bindX + 19, bindY + 19, Ability.ABILITY_ICON_BLIT_OFFSET, 0x80FFFFFF);
 		}
 	}
 	

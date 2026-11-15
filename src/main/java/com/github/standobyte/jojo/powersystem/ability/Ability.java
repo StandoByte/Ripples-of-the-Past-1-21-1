@@ -38,7 +38,7 @@ import net.minecraft.world.level.Level;
 public class Ability {
 	public final AbilityType<?> abilityType;
 	public final AbilityId abilityId;
-	protected String spriteName;
+	public String spriteName;
 	protected String nameTlKey;
 	
 	public AbilityUsageGroup usageGroup = AbilityUsageGroup.SPECIAL;
@@ -211,9 +211,6 @@ public class Ability {
 		return null;
 	}
 	
-	public Component getName(Power<?> context) {
-		return StandSkinComponent.translatable(context, nameTlKey);
-	}
 	
 	public static String tlKey(AbilityId abilityId, String postfix) {
 		return tlKey(abilityId.nameInMoveset() + postfix);
@@ -223,12 +220,21 @@ public class Ability {
 		return "jojo_ripples.ability." + abilityName;
 	}
 	
+	public Component getNameWithContext(Power<?> context) {
+		return getName(context);
+	}
+	
+	public Component getName(Power<?> context) {
+		return StandSkinComponent.translatable(context, nameTlKey);
+	}
+	
 	public String getSpriteName(Power<?> context) {
 		return spriteName;
 	}
 	
+	public static final float ABILITY_ICON_BLIT_OFFSET = 5;
 	public void renderAbilityIcon(Power<?> context, GuiGraphics guiGraphics, TextureAtlasSprite sprite, float x, float y, int color) {
-		BlitFloat.blit(guiGraphics.pose(), Minecraft.getInstance(), sprite, x, y, 16, 16, 5, color);
+		BlitFloat.blit(guiGraphics.pose(), Minecraft.getInstance(), sprite, x, y, 16, 16, ABILITY_ICON_BLIT_OFFSET, color);
 	}
 	
 	// 

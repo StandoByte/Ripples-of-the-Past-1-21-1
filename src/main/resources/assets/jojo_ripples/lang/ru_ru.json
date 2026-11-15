@@ -487,6 +487,7 @@
   "effect.jojo_ripples.hamon_spread": "Распространение Хамона",
   "effect.jojo_ripples.sun_burn": "Солнечный ожог",
   "effect.jojo_ripples.stand_virus": "Вирус из метеорита",
+  "effect.jojo_ripples.spirit_vision": "Восприятие духов",
 
   "jojo.message.action_condition.stand_too_slow": "Ваш Стенд слишком медленный",
   
@@ -539,7 +540,7 @@
   
   "jojo_ripples.skill.block_toss": "Бросок блока",
   "jojo_ripples.skill.block_toss.desc": "Киньте во врага блоком в руке вашего Стенда в качестве импровизированного оружия дальнего боя.",
-  "jojo_ripples.skill.block_toss.controls": "Удерживайте \uEAFE, когда Стенд держит блок",
+  "jojo_ripples.skill.block_toss.controls": "Удерживайте \uEAFD, когда Стенд держит блок",
   "jojo_ripples.ability.block_toss": "Бросок блока",
   "entity.jojo_ripples.thrown_block": "Блок",
   
@@ -615,10 +616,17 @@
   "jojo_ripples.ability.inhale": "Звёздный вдох",
   "jojo_ripples.subtitle.inhale": "Вдох",
   
-  "jojo_ripples.skill.time_stop": "Time Stop",
+  "jojo_ripples.skill.time_stop": "Остановка времени",
   "jojo_ripples.skill.time_stop.desc": "Ваш Стенд останавливает ход времени на короткий промежуток, позволяя только вам свободно совершать действия, пока время заморожено.",
   "jojo_ripples.skill.time_stop.controls": "Особая способность",
-  "jojo_ripples.ability.time_stop": "Time Stop (%ss)",
+  "jojo_ripples.ability.time_stop": "Остановка времени",
+  "jojo_ripples.ability.time_stop.duration": "Остановка времени (%ss)",
+  "jojo_ripples.config.time_stop#standWindupDuration": "Длительность анимации Стенда",
+  "jojo_ripples.config.time_stop#standWindupDuration.tooltip": "Длительность анимации Стенда между нажатием способности и самой остановкой времени (в тиках).",
+  "jojo_ripples.config.time_stop#timeStopMaxTicks": "Макс. длительность остановки времени",
+  "jojo_ripples.config.time_stop#timeStopMaxTicks.tooltip": "Длительность самой остановки времени (в тиках).",
+  "jojo_ripples.config.time_stop#timeStopCooldownPerTick": "Множитель времени перезарядки",
+  "jojo_ripples.config.time_stop#timeStopCooldownPerTick.tooltip": "Длительность остановки времени умножается на это число, чтобы получить длительность перезарядки. Например, если этот множитель равен 3, после 5 секунд остановленного времени перезарядка будет равна 5 * 3 = 15 секундам.",
   
   "jojo_ripples.vl_subtitle.star_platinum": "『Star Platinum!』",
   "jojo_ripples.vl_subtitle.star_finger": "『Звёздный палец!』",
