@@ -363,6 +363,11 @@ public class CrazyDHealAbility extends StandEntityAbility {
 			public float hpForExp;
 			public boolean barrageVisuals;
 			
+			public void setIsRestoringHealth(boolean restoringHealth, boolean barrageVisuals) {
+				this.synched.restoringHealth = restoringHealth;
+				this.barrageVisuals = barrageVisuals;
+			}
+			
 			public static class Synched {
 				public ActionTarget target;
 				public boolean restoringHealth;

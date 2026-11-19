@@ -22,6 +22,11 @@ public enum EntityCustomEffectsClass {
 	
 	public abstract EntityCustomEffectsMap<?> get(Entity entity, boolean createIfAbsent);
 	
+	@Deprecated(forRemoval = true)
+	public static EntityCustomEffectsMap<EntityCustomEffect> getCustomEffects(Entity entity, boolean createIfAbsent) {
+		return getCustomNonStandEffects(entity, createIfAbsent);
+	}
+	
 	// generics are so fucking annoying
 	public static EntityCustomEffectsMap<EntityCustomEffect> getCustomNonStandEffects(Entity entity, boolean createIfAbsent) {
 		var type = ModDataAttachmentTypes.ENTITY_CUSTOM_EFFECTS;
