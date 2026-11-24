@@ -71,6 +71,8 @@
   "jojo_ripples.tutorial.summon_stand.2": "[%s] - исп. только руки",
   "jojo_ripples.tutorial.stand_skills.1": "[%s] -> Стенд -> Навыки, ",
   "jojo_ripples.tutorial.stand_skills.2": "чтобы открыть способности",
+  "jojo_ripples.tutorial.wheel_click.1": "Совет: \uEAFD на способность",
+  "jojo_ripples.tutorial.wheel_click.2": "в колесе применяет её",
   
   "itemGroup.jojo_ripples_main": "ДжоДжо: Ripples of the Past",
   
@@ -526,7 +528,7 @@
   
   "jojo_ripples.skill.finisher": "Добивающий удар",
   "jojo_ripples.skill.finisher.desc": "Более быстрый тяжёлый удар.",
-  "jojo_ripples.skill.finisher.controls": "\uEAFE с 1 шкалой добивающего удара",
+  "jojo_ripples.skill.finisher.controls": "\uEAFE с 1 шкалой добивающего удара (\uEB09)",
   "jojo_ripples.ability.finisher": "Добивающий удар",
   
   "jojo_ripples.skill.heavy_charged": "Усиленный тяжёлый удар",
@@ -586,12 +588,12 @@
   
   "jojo_ripples.skill.uppercut": "Добивающий апперкот",
   "jojo_ripples.skill.uppercut.desc": "Более быстрый тяжёлый удар, который подбрасывает цель вверх.",
-  "jojo_ripples.skill.uppercut.controls": "\uEAFE с 1 шкалой добивающего удара",
+  "jojo_ripples.skill.uppercut.controls": "\uEAFE с 1 шкалой добивающего удара (\uEB09)",
   "jojo_ripples.ability.uppercut": "Апперкот",
 
   "    перевести-jojo_ripples.skill.ground_slam": "Ground Slam",
   "    перевести-jojo_ripples.skill.ground_slam.desc": "Star Platinum punches downwards, damaging all enemies caught in the shockwave. Any direct target of this attack is hammered into the ground.",
-  "jojo_ripples.skill.ground_slam.controls": "\uEAFEx2 с 1 шкалой добивающего удара",
+  "jojo_ripples.skill.ground_slam.controls": "\uEAFEx2 с 1 шкалой добивающего удара (\uEB09)",
   "    перевести-jojo_ripples.ability.ground_slam": "Ground Slam",
 
   "    перевести-jojo_ripples.skill.grab_terrain": "Terrain Grab",
