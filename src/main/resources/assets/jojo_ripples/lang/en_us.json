@@ -763,6 +763,8 @@
   "jojo_ripples.ability.heal": "Heal",
   "jojo.message.action_condition.cd_heal_self": "You can't heal yourself",
   "jojo.message.action_condition.heal_target": "This entity can't be healed",
+  "jojo.message.cd_heal_already_full": "The target is undamaged",
+  "jojo.message.cd_heal_fixed_full": "The target is fully restored",
   
   "jojo_ripples.skill.fix_broken_entity": "Fix destroyed item",
   "jojo_ripples.skill.fix_broken_entity.desc": "Fix an item entity that was recently destroyed. Examples include Ghast and Ender Dragon fireballs or shattered Eyes of Ender.",

@@ -41,6 +41,7 @@ import com.github.standobyte.jojoimpl.stands._entitybase.StandEntityBarrageAbili
 import com.github.standobyte.jojoimpl.stands._entitybase.StandEntityBarrageAbility.BarrageVisualsAnimTimer;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -230,6 +231,11 @@ public class CrazyDHealAbility extends StandEntityAbility {
 					aimAs = AimingEntity.CAMERA_ENTITY;
 				}
 			}
+			
+			if (cur.isTargetFullyHealed && level.isClientSide()) {
+				ClientProxy.setOverlayMessage(Component.translatable(
+						old.restoringHealth ? "jojo.message.cd_heal_fixed_full" : "jojo.message.cd_heal_already_full"), false);
+			}
 		}
 
 		public HealResult restoreTarget(ActionTarget target, StandEntity crazyDiamond) {
@@ -257,6 +263,9 @@ public class CrazyDHealAbility extends StandEntityAbility {
 							
 							result.synched.restoringHealth = true;
 						}
+						else {
+							result.synched.isTargetFullyHealed = true;
+						}
 					}
 					
 					else if (targetEntity instanceof Boat toHeal) {
@@ -267,6 +276,9 @@ public class CrazyDHealAbility extends StandEntityAbility {
 								result.hpForExp = hpToHeal;
 							}
 							result.synched.restoringHealth = true;
+						}
+						else {
+							result.synched.isTargetFullyHealed = true;
 						}
 					}
 				}
@@ -320,8 +332,10 @@ public class CrazyDHealAbility extends StandEntityAbility {
 				float healingSpeed = (float) healSpeedWithConfig(crazyDiamond);
 				float health = toHeal.getHealth();
 				float maxHealth = toHeal.getMaxHealth();
+				result.synched.isTargetFullyHealed = true;
 				
 				if (toHeal.getHealth() < toHeal.getMaxHealth()) {
+					result.synched.isTargetFullyHealed = false;
 					result.synched.restoringHealth = true;
 					result.barrageVisuals |= health < maxHealth * 0.5f;
 					if (!level.isClientSide()) {
@@ -333,6 +347,7 @@ public class CrazyDHealAbility extends StandEntityAbility {
 				
 				MobEffectInstance bleeding = toHeal.getEffect(ModStatusEffects.BLEEDING);
 				if (bleeding != null) {
+					result.synched.isTargetFullyHealed = false;
 					result.synched.restoringHealth = true;
 					result.barrageVisuals |= bleeding.getAmplifier() > 1;
 					if (!level.isClientSide()) {
@@ -371,18 +386,20 @@ public class CrazyDHealAbility extends StandEntityAbility {
 			public static class Synched {
 				public ActionTarget target;
 				public boolean restoringHealth;
+				public boolean isTargetFullyHealed;
 				public boolean stayAtTarget;
 				public int deathTime;
 				
 				public static final int NO_DEATH_TIME_CHANGE = 67;
 				
 				public Synched() {
-					this(ActionTarget.EMPTY, false, false, NO_DEATH_TIME_CHANGE);
+					this(ActionTarget.EMPTY, false, false, false, NO_DEATH_TIME_CHANGE);
 				}
 				
-				public Synched(ActionTarget target, boolean restoringHealth, boolean keepTarget, int deathTime) {
+				public Synched(ActionTarget target, boolean restoringHealth, boolean isTargetFullyHealed, boolean keepTarget, int deathTime) {
 					this.target = target;
 					this.restoringHealth = restoringHealth;
+					this.isTargetFullyHealed = isTargetFullyHealed;
 					this.stayAtTarget = keepTarget;
 					this.deathTime = deathTime;
 				}
@@ -393,6 +410,7 @@ public class CrazyDHealAbility extends StandEntityAbility {
 						HealResult.Synched other = (HealResult.Synched) obj;
 						return this.target.equals(other.target) 
 								&& this.restoringHealth == other.restoringHealth
+								&& this.isTargetFullyHealed == other.isTargetFullyHealed
 								&& this.stayAtTarget == other.stayAtTarget
 								&& this.deathTime == other.deathTime;
 					}
@@ -401,18 +419,19 @@ public class CrazyDHealAbility extends StandEntityAbility {
 				
 				@Override
 				public int hashCode() {
-					return Objects.hashCode(target, restoringHealth, stayAtTarget, deathTime);
+					return Objects.hashCode(target, restoringHealth, isTargetFullyHealed, stayAtTarget, deathTime);
 				}
 				
 				public static final StreamCodec<? super RegistryFriendlyByteBuf, HealResult.Synched> STREAM_CODEC = StreamCodec.composite(
 						ActionTarget.STREAM_CODEC_UNRESOLVED_ENTITY_ID, heal -> heal.target, 
 						ByteBufCodecs.BOOL, heal -> heal.restoringHealth, 
+						ByteBufCodecs.BOOL, heal -> heal.isTargetFullyHealed, 
 						ByteBufCodecs.BOOL, heal -> heal.stayAtTarget, 
 						ByteBufCodecs.VAR_INT, heal -> heal.deathTime, 
 						HealResult.Synched::new);
 				
 				public HealResult.Synched copy() {
-					return new HealResult.Synched(this.target.copy(), this.restoringHealth, this.stayAtTarget, this.deathTime);
+					return new HealResult.Synched(this.target.copy(), this.restoringHealth, this.isTargetFullyHealed, this.stayAtTarget, this.deathTime);
 				}
 			}
 		}
