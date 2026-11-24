@@ -1122,23 +1122,6 @@ public class StandEntity extends LivingEntity implements SummonedStand, IEntityW
 		}
 	}
 	
-	public boolean isStandBlocking() {
-		return false;
-	}
-
-	public boolean canBlockFromAngle(Vec3 dmgPosition) {
-		// XXX disable blocking in time stop
-//		if (!this.canUpdate()) {
-//			return false;
-//		}
-		if (dmgPosition == null) {
-			return false;
-		}
-		Vec3 viewVec = getViewVector(1.0F);
-		Vec3 diffVec = dmgPosition.subtract(position()).normalize();
-		return diffVec.dot(viewVec) > 0.5;
-	}
-	
 	
 	@Override
 	public void setRemainingFireTicks(int ticks) {
