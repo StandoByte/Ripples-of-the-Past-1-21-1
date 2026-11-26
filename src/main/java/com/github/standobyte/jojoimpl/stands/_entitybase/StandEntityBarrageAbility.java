@@ -60,6 +60,7 @@ public class StandEntityBarrageAbility extends StandEntityAbility {
 		setDefaultPhaseLength(ActionPhase.PERFORM, StandStatFormulas.getBarrageMaxDuration(8));
 		setDefaultPhaseLength(ActionPhase.RECOVERY, RECOVERY_LENGTH);
 		noFinisherBarDecay = true;
+		isBufferedAsBaseAbility = true;
 	}
 	
 	@Override

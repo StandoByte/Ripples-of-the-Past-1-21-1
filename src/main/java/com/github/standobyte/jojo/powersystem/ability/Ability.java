@@ -43,6 +43,12 @@ public class Ability {
 	
 	public AbilityUsageGroup usageGroup = AbilityUsageGroup.SPECIAL;
 	public boolean isSubAbility = false;
+	/** Set to true for abilities that should consistently flow from previous moves
+	 *  (e.g. punches in a combo, grab punches).
+	 *  False, on the other hand, it recommended for abilities that imply a more precise input from the player
+	 *  (e.g. ability variation for when the player is targeting a specific entity type). */
+	public boolean isBufferedAsBaseAbility = false;
+	@Deprecated(forRemoval = true)
 	public boolean isReplacingAnotherMoveOnClientSide = false;
 	
 	@Nullable public AbilityStandFinisherData isStandFinisherOf = null;
@@ -200,8 +206,8 @@ public class Ability {
 			state.setFlag(AbilityInputState.IS_ACTIVE, false);
 			state.setFlag(AbilityInputState.VISIBLE_WHEN_INACTIVE, true);
 		}
-		if (isReplacingAnotherMoveOnClientSide) {
-			state.setFlag(AbilityInputState.CLIENT_SIDE_SUB_ABILITY_REPLACEMENT, true);
+		if (isBufferedAsBaseAbility) {
+			state.setFlag(AbilityInputState.SEND_TO_SERVER_AS_BASE_ABILITY, true);
 		}
 		return state;
 	}
