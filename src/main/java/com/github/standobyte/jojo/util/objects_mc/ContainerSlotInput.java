@@ -94,6 +94,8 @@ public record ContainerSlotInput(
 
 		return null;
 	}
+
+	// TODO identify EquipmentSlot and make a getter
 	
 	@Nullable
 	public Slot getSlot(AbstractContainerMenu containerMenu) {

@@ -485,6 +485,7 @@
   "jojo_ripples.stand_skills.reset": "Сбросить",
   "jojo_ripples.stand_skills.not_enough_exp": "У вас недостаточно опыта Стенда",
   "jojo_ripples.stand_skills.prerequisites": "Сначала нужно получить эти навыки: %s",
+  "jojo_ripples.stand_skills.shift_hint": "Shift - описание навыка",
   "jojo_ripples.note.creative_only": "Только в творческом",
   
   "stand.unknown": "Неизвестный Стенд: %s",
@@ -566,7 +567,7 @@
   "jojo_ripples.ability.manual_control": "Ручное управление",
 
   "jojo_ripples.skill.item_use": "Использование предметов",
-  "jojo_ripples.skill.item_use.desc": "Ваш Стенд может использовать блоки и находящиеся у него в руках предметы.\n§7§oУдерживание Shift отключает использование предметов и позволяет вместо него использовать \uEAFE атаки Стенда.",
+  "jojo_ripples.skill.item_use.desc": "Ваш Стенд может использовать блоки и находящиеся у него в руках предметы.\n§7§oУдерживание Shift отключает использование предметов и позволяет вместо него использовать атаки Стенда на \uEAFE.",
   "jojo_ripples.skill.item_use.controls": "\uEAFE, когда Стенд держит предмет в руке (без удерживания Shift)",
   "jojo_ripples.ability.item_use": "Использовать предмет",
 

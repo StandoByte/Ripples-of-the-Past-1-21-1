@@ -7,7 +7,6 @@ import com.github.standobyte.jojo.config.core.ModConfigType;
 import com.github.standobyte.jojo.core.JojoMod;
 import com.mojang.blaze3d.platform.InputConstants;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
 public class RotpStandToggles {
@@ -22,10 +21,10 @@ public class RotpStandToggles {
 	// Called in JojoMod#registerConfig(RegisterRotpConfigEvent)
 	public static void makeToggles() {
 		var client = JojoMod.config.getClient();
-		var broadcastClient = JojoMod.config.getPlayerBroadcast(Minecraft.getInstance().player);
+		var broadcastClient = JojoMod.config.getPlayerBroadcast(null);
 		var common = JojoMod.config.getCommon();
 		
-		breakBlocks = new ClientStandToggle(
+		breakBlocks = new ClientStandToggle(JojoMod.config, 
 				broadcastClient.standBreaksBlocks, common.standsBreakBlocks, 
 				ModConfigType.CLIENT_BROADCAST, 
 				client.toggleVisible_standBreaksBlocks, 
@@ -34,7 +33,7 @@ public class RotpStandToggles {
 				Component.translatable("jojo_ripples.stand_toggles.destroy_blocks"));
 		StandTogglesHandler.addToggle(breakBlocks);
 		
-		pickUpItems = new ClientStandToggle(
+		pickUpItems = new ClientStandToggle(JojoMod.config, 
 				broadcastClient.standPicksUpItems, null, 
 				ModConfigType.CLIENT_BROADCAST, 
 				client.toggleVisible_standPicksUpItems, 
@@ -43,7 +42,7 @@ public class RotpStandToggles {
 				Component.translatable("jojo_ripples.stand_toggles.stand_pick_up_items"));
 		StandTogglesHandler.addToggle(pickUpItems);
 		
-		moveBeyondEffectiveRange = new ClientStandToggle(
+		moveBeyondEffectiveRange = new ClientStandToggle(JojoMod.config, 
 				broadcastClient.standMovesBeyondEffRange, null, 
 				ModConfigType.CLIENT_BROADCAST, 
 				client.toggleVisible_standMovesBeyondEffRange, 

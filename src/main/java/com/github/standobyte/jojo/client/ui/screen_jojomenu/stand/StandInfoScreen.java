@@ -1,4 +1,4 @@
-package com.github.standobyte.jojo.powersystem.standpower.client_screens;
+package com.github.standobyte.jojo.client.ui.screen_jojomenu.stand;
 
 import java.util.List;
 
