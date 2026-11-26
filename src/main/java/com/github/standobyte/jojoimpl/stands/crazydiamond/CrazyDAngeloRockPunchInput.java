@@ -33,6 +33,13 @@ public class CrazyDAngeloRockPunchInput extends Ability {
 		StandEntity stand = standPower.getSummonedStandEntity();	if (stand == null) return null;
 		EntityActionInstance curAction = stand.getCurStandAction();	if (curAction == null) return null;
 
+		/* XXX Note (applies to other punch modifiers as well): 
+		 * if you mash the combo too quickly, the heavy punch is still buffered
+		 * (and is therefore not curAction) so it doesn't trigger.
+		 * This can probably wait given that the fix isn't trivial, 
+		 * and probably not too many ROTP players do inputs that fast.
+		 * Still worth looking into at some point.
+		 */
 		if (curAction instanceof StandEntityHeavyPunch punch 
 				&& punch.finisherValue >= 1
 				&& punch.getPunchModifiers().isEmpty()) {
