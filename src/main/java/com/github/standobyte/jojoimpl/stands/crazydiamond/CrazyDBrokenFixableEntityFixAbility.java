@@ -50,7 +50,6 @@ public class CrazyDBrokenFixableEntityFixAbility extends StandEntityAbility {
 		setDefaultPhaseLength(ActionPhase.PERFORM, 15);
 		setDefaultPhaseLength(ActionPhase.RECOVERY, StandEntityBarrageAbility.RECOVERY_LENGTH);
 		anim = ActionAnimIdentifier.getOrCreate("barrage");
-		isReplacingAnotherMoveOnClientSide = true;
 	}
 	
 	@Override
