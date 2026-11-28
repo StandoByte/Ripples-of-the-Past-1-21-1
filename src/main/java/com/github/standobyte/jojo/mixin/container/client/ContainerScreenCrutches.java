@@ -31,7 +31,7 @@ public abstract class ContainerScreenCrutches extends Screen implements External
 	}
 
 	@Inject(method = "mouseReleased", at = @At("HEAD"), cancellable = true)
-	@Unique private void cancelMouseReleaseHandling(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> ci) {
+	private void cancelMouseReleaseHandling(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> ci) {
 		if (this.cancelMouseReleaseHandling) {
 			this.cancelMouseReleaseHandling = false;
 			ci.setReturnValue(true);
