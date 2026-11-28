@@ -19,7 +19,7 @@ public class LivingEntityHandSwapSyncFixCrutch implements HandSwapSyncFixCrutch 
 	@Override public void jojo_ripples$reenableHandSwapCheck() { this.disableHandSwapCheck = false; }
 	
 	@Inject(method = "handleHandSwap", at = @At("HEAD"), cancellable = true)
-	@Unique private void handSwapSyncFixCrutch(CallbackInfo ci) {
+	private void handSwapSyncFixCrutch(CallbackInfo ci) {
 		if (disableHandSwapCheck) ci.cancel();
 	}
 

@@ -23,7 +23,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 public class ScrolleableButtonList extends ContainerObjectSelectionList<ScrolleableButtonList.EntryWithButtons> {
-	public static final int SCROLL_BAR_WIDTH = AbstractSelectionList.SCROLLBAR_WIDTH;
+	public static final int SCROLL_BAR_WIDTH = AbstractSelectionList.SCROLLBAR_WIDTH; // 6
 	public static final ResourceLocation SCROLLER_SPRITE = ResourceLocation.withDefaultNamespace("widget/scroller");
 	public static final ResourceLocation SCROLLER_BACKGROUND_SPRITE = ResourceLocation.withDefaultNamespace("widget/scroller_background");
 
@@ -42,7 +42,7 @@ public class ScrolleableButtonList extends ContainerObjectSelectionList<Scrollea
 
 	@Override
     protected int getScrollbarPosition() {
-    	return getX() + getRowWidth() - 6 + scrollbarPosOffset;
+    	return getX() + getRowWidth() - SCROLL_BAR_WIDTH + scrollbarPosOffset;
     }
 	
 	public void scrollToEntry(int index, int minScrollOffset) {
@@ -57,41 +57,10 @@ public class ScrolleableButtonList extends ContainerObjectSelectionList<Scrollea
 		return width;
 	}
 
-	// what's the point of making it protected...
-	@Override
-	public int addEntry(EntryWithButtons entry) {
-		return super.addEntry(entry);
-	}
-
-	@Override
-	public void clearEntries() {
-		super.clearEntries();
-	}
-
-	@Override
-	public void replaceEntries(Collection<EntryWithButtons> entries) {
-		super.replaceEntries(entries);
-	}
-
 	/** For renderable objects that span more than one row (for example, the Stand stats circle) */
 	public <T extends Renderable & LayoutElement> void addAlwaysRenderedObject(
 			T object, int xOffset, int yOffset) {
 		this.alwaysRender.add(new EntryWidgetOffset(object, xOffset, yOffset));
-	}
-
-	@Override
-	public int getMaxPosition() {
-		return super.getMaxPosition();
-	}
-	
-	@Override
-	public int getRowTop(int index) {
-		return super.getRowTop(index);
-	}
-
-	@Nullable
-	public EntryWithButtons getEntryAtPos(double mouseX, double mouseY) {
-		return super.getEntryAtPosition(mouseX, mouseY);
 	}
 	
 	@Override
@@ -201,6 +170,47 @@ public class ScrolleableButtonList extends ContainerObjectSelectionList<Scrollea
 		return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
 	}
 
+	
+
+	// just some methods/fields that Mojang in their infinite wisdom made protected
+	@Override
+	public int addEntry(EntryWithButtons entry) {
+		return super.addEntry(entry);
+	}
+
+	@Override
+    public EntryWithButtons remove(int index) {
+    	return super.remove(index);
+    }
+	
+	@Override
+	public void clearEntries() {
+		super.clearEntries();
+	}
+
+	@Override
+	public void replaceEntries(Collection<EntryWithButtons> entries) {
+		super.replaceEntries(entries);
+	}
+
+	@Override
+	public int getMaxPosition() {
+		return super.getMaxPosition();
+	}
+	
+	@Override
+	public int getRowTop(int index) {
+		return super.getRowTop(index);
+	}
+
+	@Nullable
+	public EntryWithButtons getEntryAtPos(double mouseX, double mouseY) {
+		return super.getEntryAtPosition(mouseX, mouseY);
+	}
+	
+	public int getItemHeight() {
+		return itemHeight;
+	}
 
 	public static class EntryWithButtons extends ContainerObjectSelectionList.Entry<EntryWithButtons> {
 		protected List<AbstractWidget> children = new ArrayList<>();

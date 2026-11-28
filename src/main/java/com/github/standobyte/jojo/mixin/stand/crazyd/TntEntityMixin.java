@@ -44,14 +44,14 @@ public abstract class TntEntityMixin extends EntityMixinSuperclass {
 	}
 
 	@Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
-	@Unique private void saveExtraNbt(CompoundTag nbt, CallbackInfo ci) {
+	private void saveExtraNbt(CompoundTag nbt, CallbackInfo ci) {
 		if (originBlockPos != null) {
 			nbt.put("jojo_ripples:origin_pos", NbtUtils.writeBlockPos(originBlockPos));
 		}
 	}
 
 	@Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
-	@Unique private void loadExtraNbt(CompoundTag nbt, CallbackInfo ci) {
+	private void loadExtraNbt(CompoundTag nbt, CallbackInfo ci) {
 		NbtUtils.readBlockPos(nbt, "jojo_ripples:origin_pos").ifPresent(pos -> this.originBlockPos = pos);
 	}
 
