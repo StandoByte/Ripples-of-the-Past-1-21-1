@@ -4,6 +4,7 @@ import com.github.standobyte.jojo.PacketsRegister;
 import com.github.standobyte.jojo.powersystem.Power;
 import com.github.standobyte.jojo.powersystem.PowerClass;
 import com.github.standobyte.jojo.powersystem.PowerData;
+import com.github.standobyte.jojo.powersystem.ability.condition.ConditionCheck;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -101,8 +102,11 @@ public class ClLearnSkillPacket implements CustomPacketPayload {
 							for (var skillEntry : powerData.getAllSkills().entrySet()) {
 								UnlockableSkill skill = skillEntry.getValue();
 								if (!skill.isStarting) {
-									String skillName = skillEntry.getKey();
-									powerData._setSkillUnlocked(skillName, true);
+									ConditionCheck check = skill.canUnlockFromMenu(power, powerData);
+									if (check != UnlockableSkill.NYI_SKILL_LOCKED) {
+										String skillName = skillEntry.getKey();
+										powerData._setSkillUnlocked(skillName, true);
+									}
 								}
 							}
 							powerData.syncUnlockedSkills(player);

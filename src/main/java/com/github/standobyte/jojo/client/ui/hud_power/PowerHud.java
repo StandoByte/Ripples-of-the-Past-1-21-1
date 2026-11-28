@@ -989,21 +989,23 @@ public class PowerHud {
 								StandExpSummary expSummary = levelingData.expSummary(standPower);
 								
 								int maxPossibleExp = expSummary.total - expSummary.spent;
-								int canSpendExp = Math.min(levelingData.getExp(), maxPossibleExp);
-								boolean isAtMaxExp = canSpendExp >= maxPossibleExp;
-								int expAcquired = canSpendExp + expSummary.spent;
-								int expTotalForStand = expSummary.total;
-								
-								MutableComponent barTooltipName = isAtMaxExp ? 
-										Component.translatable("jojo_ripples.stand_exp.bar.full") : 
-										Component.translatable("jojo_ripples.stand_exp.bar", canSpendExp, expAcquired, expTotalForStand);
-								
-								return new XpBarStuff("stand_exp", STAND_EXP_BG, STAND_EXP, 
-										(float) expAcquired / (float) expTotalForStand, 
-										canSpendExp > 0 ? String.valueOf(canSpendExp) : "", 
-										StandSkillsScreen.STAND_EXP_NUMBER_COLOR, null,
-										barTooltipName.withStyle(ChatFormatting.BLACK), 
-										Component.translatable("jojo_ripples.stand_exp.desc").withStyle(ChatFormatting.ITALIC, ChatFormatting.DARK_GRAY));
+								if (expSummary.total > 0 && maxPossibleExp > 0) {
+									int canSpendExp = Math.min(levelingData.getExp(), maxPossibleExp);
+									boolean isAtMaxExp = canSpendExp >= maxPossibleExp;
+									int expAcquired = canSpendExp + expSummary.spent;
+									int expTotalForStand = expSummary.total;
+									
+									MutableComponent barTooltipName = isAtMaxExp ? 
+											Component.translatable("jojo_ripples.stand_exp.bar.full") : 
+											Component.translatable("jojo_ripples.stand_exp.bar", canSpendExp, expAcquired, expTotalForStand);
+									
+									return new XpBarStuff("stand_exp", STAND_EXP_BG, STAND_EXP, 
+											(float) expAcquired / (float) expTotalForStand, 
+											canSpendExp > 0 ? String.valueOf(canSpendExp) : "", 
+											StandSkillsScreen.STAND_EXP_NUMBER_COLOR, null,
+											barTooltipName.withStyle(ChatFormatting.BLACK), 
+											Component.translatable("jojo_ripples.stand_exp.desc").withStyle(ChatFormatting.ITALIC, ChatFormatting.DARK_GRAY));
+								}
 							}
 						}
 					}

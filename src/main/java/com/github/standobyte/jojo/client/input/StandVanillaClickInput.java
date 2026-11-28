@@ -8,6 +8,9 @@ import com.github.standobyte.jojo.client.input.controlscheme.AbilityControlSchem
 import com.github.standobyte.jojo.client.input.controlscheme.AbilityControlsEntry;
 import com.github.standobyte.jojo.client.input.controlscheme.AllControlSchemes;
 import com.github.standobyte.jojo.client.input.controlscheme.ClientKey;
+import com.github.standobyte.jojo.client.standskin.StandSkin;
+import com.github.standobyte.jojo.client.standskin.StandSkinColor;
+import com.github.standobyte.jojo.client.standskin.StandSkinsLoader;
 import com.github.standobyte.jojo.client.ui.hud_power.PowerHudControlsElement;
 import com.github.standobyte.jojo.client.ui.hud_power.PowerHudControlsElement.AbilityBindUI;
 import com.github.standobyte.jojo.client.ui.hud_power.PowerHudControlsElement.BindUI;
@@ -153,6 +156,8 @@ public class StandVanillaClickInput {
 				}
 				
 				if (!anotherMoveIsActive) {
+					StandSkin standSkin = StandSkinsLoader.getCurSkin();
+					StandSkinColor colors = standSkin != null ? standSkin.getColors() : StandSkinColor.FALLBACK;
 					for (InteractionHand hand : InteractionHand.values()) {
 						ItemStack item = standEntity.getItemInHand(hand);
 						if (!item.isEmpty()) {
@@ -164,7 +169,7 @@ public class StandVanillaClickInput {
 									RMB, KeyModifier.NONE, InputMethod.CLICK, 
 									bindName, Component.translatable("ripples_hud.key_ability", bindName, 
 											Component.translatable("jojo_ripples.ability.item_use")), 
-									0 /* TODO tie stand item cooldowns to the user's item cooldowns */) {
+									colors, 0 /* TODO tie stand item cooldowns to the user's item cooldowns */) {
 
 								@Override
 								public void renderInside(GuiGraphics guiGraphics, float x, float y, Minecraft mc, 

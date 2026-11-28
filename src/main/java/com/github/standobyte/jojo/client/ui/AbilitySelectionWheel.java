@@ -18,6 +18,7 @@ import com.github.standobyte.jojo.client.input.controlscheme.AbilityControlsEntr
 import com.github.standobyte.jojo.client.input.controlscheme.AbilityHotbar;
 import com.github.standobyte.jojo.client.input.controlscheme.AbilityHotbarSlot;
 import com.github.standobyte.jojo.client.standskin.StandSkin;
+import com.github.standobyte.jojo.client.standskin.StandSkinColor;
 import com.github.standobyte.jojo.client.standskin.StandSkinsLoader;
 import com.github.standobyte.jojo.client.standskin.sprites.AbilityIconSprites;
 import com.github.standobyte.jojo.client.ui.tutorial_toast.ModTutorialToasts;
@@ -144,7 +145,6 @@ public class AbilitySelectionWheel extends Screen implements ScreenLetsUseWASD {
 		ResourceLocation texture = DEFAULT_TEXTURE;
 		RenderSystem.enableBlend();
 		RenderSystem.defaultBlendFunc();
-		int textColor = standSkin != null ? standSkin.getColors().text() : 0xFFFFFFFF;
 		
 		boolean ignoreMouse = checkIsIgnoringMouse(mouseX, mouseY);
 		hoveredSlotIndex = ignoreMouse ? abilities.slotIndex : getSlotIndexAt(mouseX, mouseY);
@@ -168,8 +168,9 @@ public class AbilitySelectionWheel extends Screen implements ScreenLetsUseWASD {
 			AbilityConditionCheck holdAbility = AbilityControlScheme.prioritizedAbility(curModifier, 
 					(KeyModifier mod) -> slot.getBinds().getAll(mod, InputMethod.HOLD), 
 					(AbilityInputState state) -> AbilityInputState.showAbilityInHUD(state, TriState.FALSE));
+			AbilityConditionCheck singleAbility = clickAbility != null ? clickAbility : holdAbility;
 			
-			boolean showAbility = clickAbility != null || holdAbility != null;
+			boolean showAbility = singleAbility != null;
 			
 			if (i == hoveredSlotIndex && !showAbility) { 
 				hoveredSlotIndex = -1;
@@ -196,9 +197,8 @@ public class AbilitySelectionWheel extends Screen implements ScreenLetsUseWASD {
 				renderSprite(holdAbility, guiGraphics, iconPos[0] + 10, iconPos[1]);
 			}
 			else {
-				AbilityConditionCheck ability = clickAbility != null ? clickAbility : holdAbility;
-				if (ability != null) {
-					renderSprite(ability, guiGraphics, iconPos[0], iconPos[1]);
+				if (singleAbility != null) {
+					renderSprite(singleAbility, guiGraphics, iconPos[0], iconPos[1]);
 				}
 			}
 			
@@ -207,8 +207,10 @@ public class AbilitySelectionWheel extends Screen implements ScreenLetsUseWASD {
 				int numberKey = AbilityHotbarSlot.numberKey(slot.index);
 				if (numberKey != -1) {
 					int[] digitPos = posAtSector(i, n, 90);
+					PowerClass<?> powerClass = singleAbility.ability.getAbilityId().powerClass();
+					StandSkinColor textColor = ClientPowerCache.getPowerColors(powerClass);
 					guiGraphics.drawCenteredString(minecraft.font, String.valueOf(numberKey), 
-							digitPos[0], digitPos[1] - minecraft.font.lineHeight / 2, textColor);
+							digitPos[0], digitPos[1] - minecraft.font.lineHeight / 2, textColor.text());
 					RenderSystem.enableBlend();
 					RenderSystem.defaultBlendFunc();
 				}

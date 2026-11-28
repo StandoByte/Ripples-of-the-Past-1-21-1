@@ -6,6 +6,7 @@ import javax.annotation.Nonnull;
 
 import org.jetbrains.annotations.ApiStatus;
 
+import com.github.standobyte.jojo.client.standskin.StandSkinColor;
 import com.github.standobyte.jojo.client.ui.skill_tree.more_complex.StandSkillTreeUILayout;
 import com.github.standobyte.jojo.config.util.JsonConfigurable;
 import com.github.standobyte.jojo.powersystem.unlockableskill.UnlockableSkill;
@@ -20,6 +21,7 @@ import net.minecraft.world.entity.LivingEntity;
 public abstract class PowerType implements JsonConfigurable {
 	protected final MovesetBuilder movesetOriginal;
 	protected final DefaultedValue<Moveset> movesetConfigured;
+	public StandSkinColor uiColors = StandSkinColor.FALLBACK;
 	
 	public PowerType(ResourceLocation id, MovesetBuilder defaultMoveset) {
 		this.movesetOriginal = defaultMoveset;

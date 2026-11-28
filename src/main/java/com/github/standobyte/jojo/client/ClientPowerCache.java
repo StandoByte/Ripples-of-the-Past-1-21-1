@@ -3,9 +3,13 @@ package com.github.standobyte.jojo.client;
 import javax.annotation.Nullable;
 
 import com.github.standobyte.jojo.client.input.StandVanillaClickInput;
+import com.github.standobyte.jojo.client.standskin.StandSkin;
+import com.github.standobyte.jojo.client.standskin.StandSkinColor;
+import com.github.standobyte.jojo.client.standskin.StandSkinsLoader;
 import com.github.standobyte.jojo.core.JojoMod;
 import com.github.standobyte.jojo.powersystem.Power;
 import com.github.standobyte.jojo.powersystem.PowerClass;
+import com.github.standobyte.jojo.powersystem.PowerType;
 import com.github.standobyte.jojo.powersystem.ability.condition.AvailableAbilities;
 
 import net.minecraft.client.Minecraft;
@@ -51,6 +55,27 @@ public class ClientPowerCache {
 				}
 			}
 		}
+		
+		for (int i = 0; i < PowerClass.VALUES.length; i++) {
+			StandSkinColor colors = StandSkinColor.FALLBACK;
+			PowerClass<?> powerClass = PowerClass.VALUES[i];
+			if (powerClass == PowerClass.STAND) {
+				StandSkin standSkin = StandSkinsLoader.getCurSkin();
+				if (standSkin != null) {
+					colors = standSkin.getColors();
+				}
+			}
+			else {
+				Power<?> power = powersCache[i];
+				if (power != null) {
+					PowerType powerType = power.getPowerType();
+					if (powerType != null) {
+						colors = powerType.uiColors;
+					}
+				}
+			}
+			colorObjCache[i] = colors;
+		}
 	}
 	
 	@SuppressWarnings("unchecked")
@@ -72,7 +97,12 @@ public class ClientPowerCache {
 	}
 	
 	public static AvailableAbilities getAvailableAbilities(PowerClass<?> powerClass) { return getAvailableAbilities(powerClass, null); }
+	
+	public static StandSkinColor getPowerColors(PowerClass<?> powerClass) {
+		return colorObjCache[powerClass.ordinal()];
+	}
 
 	private static Power<?>[] powersCache = new Power<?>[PowerClass.values().length];
 	private static AvailableAbilities[] availableAbilitiesCache = new AvailableAbilities[PowerClass.values().length];
+	private static StandSkinColor[] colorObjCache = new StandSkinColor[PowerClass.values().length];
 }

@@ -3,6 +3,7 @@ package com.github.standobyte.jojoimpl.powers.hamon;
 import static com.github.standobyte.jojo.core.JojoRegistries.ABILITY_TYPES;
 import static com.github.standobyte.jojo.init.power.ModPlayerPowers.PLAYER_POWERS;
 
+import com.github.standobyte.jojo.client.standskin.StandSkinColor;
 import com.github.standobyte.jojo.powersystem.MovesetBuilder;
 import com.github.standobyte.jojo.powersystem.ability.Ability;
 import com.github.standobyte.jojo.powersystem.ability.AbilityType;
@@ -53,6 +54,7 @@ public class HamonPowerType extends PlayerPowerType<HamonData> {
 	
 	protected HamonPowerType(ResourceLocation registryKey, MovesetBuilder abilitySet) {
 		super(registryKey, abilitySet);
+		uiColors = new StandSkinColor(0xFFFFFF00);
 	}
 	
 	@Override

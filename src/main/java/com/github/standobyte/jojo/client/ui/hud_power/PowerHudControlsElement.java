@@ -24,6 +24,7 @@ import com.github.standobyte.jojo.client.input.controlscheme.AbilityHotbarSlot;
 import com.github.standobyte.jojo.client.input.controlscheme.ClientInputBind;
 import com.github.standobyte.jojo.client.input.controlscheme.ClientKey;
 import com.github.standobyte.jojo.client.standskin.StandSkin;
+import com.github.standobyte.jojo.client.standskin.StandSkinColor;
 import com.github.standobyte.jojo.client.standskin.StandSkinsLoader;
 import com.github.standobyte.jojo.client.standskin.sprites.AbilityIconSprites;
 import com.github.standobyte.jojo.client.textsymbols.IconSymbols;
@@ -92,11 +93,10 @@ public class PowerHudControlsElement extends HudElement {
 		AbilityControlScheme controlScheme = input.getActiveControlScheme();
 		float partialTick = ClientUtil.partialTick(deltaTracker, false);
 		StandSkin standSkin = StandSkinsLoader.getCurSkin();
-		int textColor = controlScheme.powerClassCosmetic == PowerClass.STAND && standSkin != null ? standSkin.getColors().text() : 0xFFFFFFFF;
 
 		this.prepare(hud, controlScheme, input.getCurModifier(), standSkin);
 		// XXX (controls HUD) update size
-		this.renderControls(this.getX(), this.getY(), mc, guiGraphics, deltaTracker, font, textColor, partialTick);
+		this.renderControls(this.getX(), this.getY(), mc, guiGraphics, deltaTracker, font, partialTick);
 	}
 	
 	@Override
@@ -139,16 +139,18 @@ public class PowerHudControlsElement extends HudElement {
 		public InputMethod inputMethod;
 		public Component keybindName;
 		public Component keybindAbilityName;
+		public StandSkinColor colors;
 		public float cooldownRatio;
 		
 		public AbilityBindUI(ClientKey key, KeyModifier modifier, InputMethod inputMethod, 
 				Component keybindName, Component keybindAbilityName,
-				float cooldownRatio) {
+				StandSkinColor colors, float cooldownRatio) {
 			this.key = key;
 			this.modifier = modifier;
 			this.inputMethod = inputMethod;
 			this.keybindName = keybindName;
 			this.keybindAbilityName = keybindAbilityName;
+			this.colors = colors;
 			this.cooldownRatio = cooldownRatio;
 		}
 
@@ -175,8 +177,8 @@ public class PowerHudControlsElement extends HudElement {
 		public MovesetAbilityBindUI(AbilityConditionCheck ability, TextureAtlasSprite sprite,
 				ClientKey key, KeyModifier modifier, InputMethod inputMethod, 
 				Component keybindName, Component keybindAbilityName,
-				float cooldownRatio) {
-			super(key, modifier, inputMethod, keybindName, keybindAbilityName, cooldownRatio);
+				StandSkinColor colors, float cooldownRatio) {
+			super(key, modifier, inputMethod, keybindName, keybindAbilityName, colors, cooldownRatio);
 			this.ability = ability;
 			this.sprite = sprite;
 		}
@@ -265,6 +267,16 @@ public class PowerHudControlsElement extends HudElement {
 		public HotbarSlotUI(ClientKey key) {
 			this.bind = new BindUI(key);
 		}
+	}
+	
+	public static AbilityBindUI getSingleAbility(Map<InputMethod, AbilityBindUI> abilities) {
+		for (InputMethod inputMethod : InputMethod.values()) {
+			AbilityBindUI bind = abilities.get(inputMethod);
+			if (bind != null) {
+				return bind;
+			}
+		}
+		return null;
 	}
 
 
@@ -529,13 +541,14 @@ public class PowerHudControlsElement extends HudElement {
 				Component bindName = inputMethod == InputMethod.HOLD ? Component.translatable("ripples_hud.hold_key", keyName) : keyName;
 				Ability ability = abilityCtx.ability;
 				AbilityId abilityId = ability.abilityId;
-				Power<?> userPower = ClientPowerCache.getPower(abilityId.powerClass());
+				PowerClass<?> powerClass = abilityId.powerClass();
+				Power<?> userPower = ClientPowerCache.getPower(powerClass);
 				float cooldown = cooldowns != null ? cooldowns.getCooldownRatio(abilityId, partialTick) : 0;
 
 				AbilityBindUI bindUI = new MovesetAbilityBindUI(abilityCtx, abilitySprites.getAbilityIconWithContext(ability, userPower, standSkin),
 						key, modifier, inputMethod,
 						bindName, Component.translatable("ripples_hud.key_ability", bindName, ability.getNameWithContext(userPower)),
-						cooldown);
+						ClientPowerCache.getPowerColors(powerClass), cooldown);
 
 				return bindUI;
 			}
@@ -545,19 +558,21 @@ public class PowerHudControlsElement extends HudElement {
 
 
 	public void renderControls(int x, int y, Minecraft mc, GuiGraphics guiGraphics, 
-			DeltaTracker deltaTracker, Font font, int textColor, float partialTick) {
+			DeltaTracker deltaTracker, Font font, float partialTick) {
 		RenderSystem.enableBlend();
 		RenderSystem.defaultBlendFunc();
 		
 		InputHandler modInput = InputHandler.getInstance();
 		int alpha = InputHandler.inputsDisabled ? 0x40FFFFFF : BlitFloat.NO_TINT;
-		textColor &= alpha;
 		
 		for (BindUI bind : this.binds) {
 			int hotbarLength = bind.abilities.size();
+			AbilityBindUI singleAbility = getSingleAbility(bind.abilities);
 			
 			int x0 = x;
 			int y0 = y;
+			StandSkinColor textColors = singleAbility != null ? singleAbility.colors : StandSkinColor.FALLBACK;
+			int textColor = textColors.text() & alpha;
 
 			y += bind.y;
 			if (bind.modifierKey == null) {
@@ -621,13 +636,23 @@ public class PowerHudControlsElement extends HudElement {
 			int x0 = x;
 			int y0 = y;
 			int hotbarLength = hotbar.slots.size();
+			
+			StandSkinColor selectedSlotTextColors = StandSkinColor.FALLBACK;
+			if (hotbar.selected != null) {
+				AbilityBindUI bind = getSingleAbility(hotbar.selected.abilities);
+				if (bind != null) {
+					selectedSlotTextColors = bind.colors;
+				}
+			}
+			int selectedSlotTextColor = selectedSlotTextColors.text() & alpha;
+			
 			if (hotbarLength > 0) {
 				y += hotbar.y;
 				if (hotbar.keybind != null) {
 					int centered = (hotbar.keybindWidth - font.width(hotbar.keybind)) / 2;
 					guiGraphics.drawString(font, hotbar.keybind, 
 							x + centered, y + (SLOT_HEIGHT - font.lineHeight) / 2, 
-							textColor);
+							selectedSlotTextColor);
 				}
 				x += hotbar.keybindWidth;
 				
@@ -674,6 +699,8 @@ public class PowerHudControlsElement extends HudElement {
 					x += 18;
 					for (HotbarSlotUI slot : hotbar.slots) {
 						if (!slot.abilities.isEmpty()) {
+							StandSkinColor textColors = getSingleAbility(slot.abilities).colors;
+							int textColor = textColors.text() & alpha;
 							int numberKey = AbilityHotbarSlot.numberKey(slot.slotIndex);
 							if (numberKey != -1) {
 								guiGraphics.drawString(font, String.valueOf(slot.slotIndex + 1), x, y, textColor);
@@ -684,7 +711,7 @@ public class PowerHudControlsElement extends HudElement {
 					x = x0;
 				}
 				else if (hotbar.switchHint != null) {
-					guiGraphics.drawString(font, hotbar.switchHint, x, y, textColor);
+					guiGraphics.drawString(font, hotbar.switchHint, x, y, selectedSlotTextColor);
 				}
 				y += font.lineHeight + 4;
 				
