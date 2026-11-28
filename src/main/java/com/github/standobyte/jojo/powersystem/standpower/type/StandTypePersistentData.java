@@ -65,7 +65,7 @@ public class StandTypePersistentData extends PowerData {
 	protected void srvBeforeSkillsReset(Power<?> userPower) {
 		for (var skillEntry : getAllSkills().entrySet()) {
 			UnlockableSkill skill = skillEntry.getValue();
-			if (!hasInfiniteExp(userPower.getUser()) && !skill.isStarting && isSkillUnlocked(skill.skillName)) {
+			if (!hasInfiniteExp(userPower.getUser()) && !skill.isStarting() && isSkillUnlocked(skill.skillName)) {
 				this.exp += ((StandUnlockableSkill) skill).getExpToUnlock();
 			}
 		}

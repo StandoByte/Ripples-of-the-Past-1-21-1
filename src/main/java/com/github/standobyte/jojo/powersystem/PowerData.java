@@ -51,7 +51,7 @@ public abstract class PowerData implements INBTSerializable<CompoundTag> {
 	protected void unlockStartingSkills() {
 		for (var skillEntry : getAllSkills().entrySet()) {
 			UnlockableSkill skill = skillEntry.getValue();
-			if (skill.isStarting) {
+			if (skill.isStarting()) {
 				String skillName = skillEntry.getKey();
 				_setSkillUnlocked(skillName, true);
 			}
@@ -96,7 +96,7 @@ public abstract class PowerData implements INBTSerializable<CompoundTag> {
 		srvBeforeSkillsReset(userPower);
 		for (var skillEntry : getAllSkills().entrySet()) {
 			UnlockableSkill skill = skillEntry.getValue();
-			if (!skill.isStarting) {
+			if (!skill.isStarting()) {
 				String skillName = skillEntry.getKey();
 				_setSkillUnlocked(skillName, false);
 			}
