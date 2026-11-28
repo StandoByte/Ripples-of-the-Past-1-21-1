@@ -44,6 +44,7 @@ import com.github.standobyte.jojo.powersystem.standpower.type.StandTypePersisten
 import com.github.standobyte.jojo.powersystem.standpower.type.StandTypePersistentData.StandExpSummary;
 import com.github.standobyte.jojo.powersystem.unlockableskill.ClLearnSkillPacket;
 import com.github.standobyte.jojo.powersystem.unlockableskill.UnlockableSkill;
+import com.github.standobyte.jojo.powersystem.unlockableskill.UnlockableSkill.DevStatus;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -317,7 +318,7 @@ public class StandSkillsScreen extends Screen implements IJojoMenuScreen {
 						case IMPLEMENTED -> {}
 					}
 					
-					if (!levelingData.isSkillUnlocked(hoveredSkill.skillName)) {
+					if (!levelingData.isSkillUnlocked(hoveredSkill.skillName) && hoveredSkill.implemented != DevStatus.NYI) {
 						int expCostColor = getExpCostColor(hoveredSkill);
 						Component expCost = Component.literal(IconSymbols.STAND_EXP + String.valueOf(hoveredSkill.getExpToUnlock()))
 								.withStyle(Style.EMPTY.withColor(expCostColor));
