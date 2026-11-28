@@ -3,6 +3,7 @@ package com.github.standobyte.jojoimpl.powers.zombie;
 import static com.github.standobyte.jojo.core.JojoRegistries.ABILITY_TYPES;
 import static com.github.standobyte.jojo.init.power.ModPlayerPowers.PLAYER_POWERS;
 
+import com.github.standobyte.jojo.client.standskin.StandSkinColor;
 import com.github.standobyte.jojo.powersystem.MovesetBuilder;
 import com.github.standobyte.jojo.powersystem.ability.Ability;
 import com.github.standobyte.jojo.powersystem.ability.AbilityType;
@@ -23,6 +24,7 @@ public class ZombiePowerType extends PlayerPowerType<ZombieData> {
 	
 	protected ZombiePowerType(ResourceLocation registryKey, MovesetBuilder abilitySet) {
 		super(registryKey, abilitySet);
+		uiColors = new StandSkinColor(0xFF99BB00);
 	}
 	
 	@Override
