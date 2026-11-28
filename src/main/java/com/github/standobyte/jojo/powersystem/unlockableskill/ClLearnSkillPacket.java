@@ -101,7 +101,7 @@ public class ClLearnSkillPacket implements CustomPacketPayload {
 							// unlock all skills and sync
 							for (var skillEntry : powerData.getAllSkills().entrySet()) {
 								UnlockableSkill skill = skillEntry.getValue();
-								if (!skill.isStarting) {
+								if (!skill.isStarting()) {
 									ConditionCheck check = skill.canUnlockFromMenu(power, powerData);
 									if (check != UnlockableSkill.NYI_SKILL_LOCKED) {
 										String skillName = skillEntry.getKey();

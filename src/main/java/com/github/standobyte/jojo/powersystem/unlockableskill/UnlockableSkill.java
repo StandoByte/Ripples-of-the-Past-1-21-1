@@ -20,7 +20,7 @@ import net.minecraft.network.chat.MutableComponent;
 // TODO hidden skills
 public abstract class UnlockableSkill {
 	public final String skillName;
-	public boolean isStarting;
+	protected boolean isStarting;
 	public boolean hidden;
 	public List<String> prerequisiteSkills;
 	public Optional<String> mainSkill;
@@ -76,6 +76,10 @@ public abstract class UnlockableSkill {
 		}
 		
 		return ConditionCheck.POSITIVE;
+	}
+	
+	public boolean isStarting() {
+		return isStarting && implemented != DevStatus.NYI;
 	}
 	
 	// Initialization methods
