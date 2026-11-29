@@ -135,6 +135,7 @@ public class StandInitCrazyDiamond {
 						.prerequisiteSkill("repair_item"))
 				.addSkill(StandUnlockableSkill.startingAbility("finisher"))
 				.addSkill(StandUnlockableSkill.unlockableAbility("mishealing_punch", 200)
+						.setIncomplete()
 						.prerequisiteSkill("heal"))
 				.addSkill(StandUnlockableSkill.unlockableAbility("fuse_with_rock", 200)
 						.setIncomplete()
@@ -153,7 +154,8 @@ public class StandInitCrazyDiamond {
 						.setIncomplete())
 				
 				.addManualControlSkill()
-				.addSkill(new StandUnlockableSkill("item_use").setIsStartingSkill())
+				.addSkill(new StandUnlockableSkill("item_use").setIsStartingSkill()
+						.setIncomplete())
 				
 				.addSkill(StandUnlockableSkill.unlockableAbility("leap", 250)
 						.setNotYetImplemented())
@@ -174,6 +176,7 @@ public class StandInitCrazyDiamond {
 
 				.addSkill(StandUnlockableSkill.unlockableAbility("restore_terrain", 150))
 				.addSkill(StandUnlockableSkill.unlockableAbility("block_anchor", 0)
+						.setIncomplete()
 						.prerequisiteSkill("restore_terrain"))
 				.addSkill(StandUnlockableSkill.unlockableAbility("create_wall", 50)
 						.prerequisiteSkill("restore_terrain"))

@@ -126,7 +126,8 @@ public class StandInitStarPlatinum {
 						.setIncomplete())
 
 				.addManualControlSkill()
-				.addSkill(new StandUnlockableSkill("item_use").setIsStartingSkill())
+				.addSkill(new StandUnlockableSkill("item_use").setIsStartingSkill()
+						.setIncomplete())
 				
 				.addSkill(StandUnlockableSkill.unlockableAbility("leap", 250)
 						.setNotYetImplemented())
