@@ -78,6 +78,11 @@ public class CrazyDBrokenFixableEntityFixAbility extends StandEntityAbility {
 	}
 	
 	@Override
+	protected void initVariationAssets() {
+		spriteName += ".ability";
+	}
+	
+	@Override
 	public void renderAbilityIcon(Power<?> context, GuiGraphics guiGraphics, TextureAtlasSprite sprite, float x, float y, int color) {
 		CrazyDBrokenFixableEntity entity = clGetAimedAtCached()
 				.findFirst().orElse(null);

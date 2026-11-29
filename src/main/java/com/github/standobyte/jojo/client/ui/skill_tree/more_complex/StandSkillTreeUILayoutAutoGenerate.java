@@ -23,7 +23,7 @@ public class StandSkillTreeUILayoutAutoGenerate {
 		set.add("barrage");
 		set.add("heavy_punch");
 		set.add("finisher");
-		set.add("uppercut");
+		set.add("finisher_uppercut");
 		set.add("heavy_charged");
 		set.add("grab");
 		set.add("grab_throw");

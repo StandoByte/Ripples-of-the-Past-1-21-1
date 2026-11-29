@@ -589,10 +589,10 @@
   "stand.jojo_ripples.star_platinum.desc": "Стенд силового типа с исключительно высокой силой, скоростью и точностью. Будучи Стендом того же типа, что и The World, в схватке с ним Star Platinum тоже пробуждает способность останавливать время.",
   "stand.jojo_ripples.star_platinum.desc.no_ts_spoilers": "Стенд силового типа с исключительно высокой силой, скоростью и точностью.",
   
-  "jojo_ripples.skill.uppercut": "Добивающий апперкот",
-  "jojo_ripples.skill.uppercut.desc": "Более быстрый тяжёлый удар, который подбрасывает цель вверх.",
-  "jojo_ripples.skill.uppercut.controls": "\uEAFE с 1 шкалой добивающего удара (\uEB09)",
-  "jojo_ripples.ability.uppercut": "Апперкот",
+  "jojo_ripples.skill.finisher_uppercut": "Добивающий апперкот",
+  "jojo_ripples.skill.finisher_uppercut.desc": "Более быстрый тяжёлый удар, который подбрасывает цель вверх.",
+  "jojo_ripples.skill.finisher_uppercut.controls": "\uEAFE с 1 шкалой добивающего удара (\uEB09)",
+  "jojo_ripples.ability.finisher_uppercut": "Апперкот",
 
   "    перевести-jojo_ripples.skill.ground_slam": "Ground Slam",
   "    перевести-jojo_ripples.skill.ground_slam.desc": "Star Platinum punches downwards, damaging all enemies caught in the shockwave. Any direct target of this attack is hammered into the ground.",

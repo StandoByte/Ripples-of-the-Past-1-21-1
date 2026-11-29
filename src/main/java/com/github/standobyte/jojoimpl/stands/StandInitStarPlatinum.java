@@ -109,7 +109,7 @@ public class StandInitStarPlatinum {
 				.addSkill(StandUnlockableSkill.startingAbility("punch"))
 				.addSkill(StandUnlockableSkill.startingAbility("barrage"))
 				.addSkill(StandUnlockableSkill.startingAbility("heavy_punch"))
-				.addSkill(StandUnlockableSkill.startingAbility("uppercut")
+				.addSkill(StandUnlockableSkill.startingAbility("finisher_uppercut")
 						.setIncomplete())
 				.addSkill(StandUnlockableSkill.startingAbility("heavy_charged"))
 
