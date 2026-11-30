@@ -67,6 +67,17 @@ public class CrazyDBrokenFixableEntityRenderer extends EntityRenderer<CrazyDBrok
 					
 				}
 			}
+			case DRAGON_FIREBALL -> {
+				if (!entity.isBeingFixed()) {
+					poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
+					
+					poseStack.scale(3, 3, 3);
+					poseStack.translate(-0.5F, -0.5F, -0.5F);
+					CustomItemRenderer.renderItemNormally(poseStack, item, ItemDisplayContext.GROUND, 
+							buffer, packedLight, OverlayTexture.NO_OVERLAY, 0x80FFFFFF, itemModel);
+					
+				}
+			}
 			case FIREWORK_ROCKET -> {
 				if (!entity.isBeingFixed()) {
 					Vec2 rotations = CrazyDBrokenFixableEntityFixAbility.shootRotations(entity, 
@@ -99,7 +110,7 @@ public class CrazyDBrokenFixableEntityRenderer extends EntityRenderer<CrazyDBrok
 				StandPower standPower = ClientPowerCache.getPower(PowerClass.STAND);
 				render = standPower != null && standPower.hasPower()
 						&& standPower.getPowerType() == ModStands.CRAZY_DIAMOND.get()
-						&& standPower.getCurTypeData().isSkillUnlocked("heal");
+						&& standPower.getCurTypeData().isSkillUnlocked("fix_broken_entity");
 			}
 			else {
 				render = false;

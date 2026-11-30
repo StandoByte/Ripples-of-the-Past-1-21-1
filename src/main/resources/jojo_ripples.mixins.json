@@ -70,6 +70,7 @@
     "stand.crazyd.AngeloRockLootMixin",
     "stand.crazyd.FixableEyeOfEnderEntityMixin",
     "stand.crazyd.FixableFireworkRocketEntityMixin",
+    "stand.crazyd.FixableDragonFireballMixin",
     "stand.theworld.timestop.EntityMixin",
     "stand.theworld.timestop.ServerPlayerMixin",
     "stand.theworld.timestop.LevelMixin",

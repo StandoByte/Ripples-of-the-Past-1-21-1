@@ -18,6 +18,10 @@
                 "jojo_meteor": "jojo_ripples:trims/color_palettes/meteoric"
 
             }
+        },
+        {
+            "type": "single",
+            "resource": "entity/enderdragon/dragon_fireball"
         }
     ]
 }
