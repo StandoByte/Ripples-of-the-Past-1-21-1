@@ -1,6 +1,33 @@
 {
 	"values": [
 		"#minecraft:mineable/pickaxe",
-		"#jojo_ripples:infested"
+		"#jojo_ripples:infested",
+		"#c:glass_blocks/cheap",
+		"#c:glass_blocks/tinted",
+		
+		"minecraft:beacon",
+		"minecraft:glowstone",
+		"minecraft:sea_lantern",
+		"minecraft:redstone_lamp",
+		
+		"#minecraft:logs",
+		"#minecraft:planks",
+		
+		"#c:barrels/wooden",
+		"#c:chests/wooden",
+		"minecraft:bee_nest",
+		"minecraft:beehive",
+		"minecraft:bookshelf",
+		"minecraft:chiseled_bookshelf",
+		"minecraft:cartography_table",
+		"minecraft:composter",
+		"minecraft:crafting_table",
+		"minecraft:daylight_detector",
+		"minecraft:fletching_table",
+		"minecraft:jukebox",
+		"minecraft:lectern",
+		"minecraft:loom",
+		"minecraft:note_block",
+		"minecraft:smithing_table"
 	]
 }
