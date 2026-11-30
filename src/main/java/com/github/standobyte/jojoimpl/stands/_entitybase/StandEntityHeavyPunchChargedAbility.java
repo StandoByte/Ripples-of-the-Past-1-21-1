@@ -23,7 +23,9 @@ import com.github.standobyte.jojo.powersystem.standpower.entity.StandStatFormula
 import com.github.standobyte.jojo.subsystems.target.ActionTarget;
 import com.github.standobyte.jojo.subsystems.target.ActionTarget.TargetType;
 import com.github.standobyte.jojo.subsystems.target.AimingEntity;
+import com.github.standobyte.jojo.util.functions.MathUtil;
 import com.github.standobyte.jojoimpl.stands._entitybase.StandEntityHeavyPunchAbility.HeavyPunchExplosion;
+import com.github.standobyte.jojoimpl.stands._entitybase.StandEntityHeavyPunchAbility.StandEntityHeavyPunch;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -132,8 +134,9 @@ public class StandEntityHeavyPunchChargedAbility extends StandEntityAbility {
 								stand.getSoundSource(), 1, 1);
 					}
 					DamageSource dmgSource = makePunchDamageSource();
-					float dmgAmount = StandStatFormulas.getChargedHeavyAttackDamage(stand.getAttackDamage());
-					float explRadius = Math.min((float) stand.getAttackDamage() * 0.25f, 10);
+					double standStrength = stand.getAttackDamage();
+					float dmgAmount = StandStatFormulas.getChargedHeavyAttackDamage(standStrength);
+					float explRadius = MathUtil.min((float) standStrength * 0.15f, (float) standStrength * 0.125f + 1, 10);
 
 					standPunch(target, dmgSource, 
 							() -> hitEntity(target, level, stand, dmgSource, dmgAmount, explRadius), 
@@ -156,7 +159,11 @@ public class StandEntityHeavyPunchChargedAbility extends StandEntityAbility {
 			Entity targetEntity = target.getMainEntity();
 			if (targetEntity instanceof LivingEntity targetLiving) {
                 addKnockback(dmgSource);
-				return standEntityAttack(stand, targetLiving, dmgSource, dmgAmount);
+                boolean hurt = standEntityAttack(stand, targetLiving, dmgSource, dmgAmount);
+				if (hurt) {
+					StandEntityHeavyPunch.onHeavyPunchHurtTarget(stand, targetLiving, dmgSource, dmgAmount, explRadius);
+					return true;
+				}
 			}
 			
 			return false;
