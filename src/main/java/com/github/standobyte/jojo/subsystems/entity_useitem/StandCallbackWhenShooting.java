@@ -26,7 +26,7 @@ public class StandCallbackWhenShooting {
 	public static Vec3 onStandShootingItemVanilla(Projectile projectile, double x, double y, double z, float velocity, float inaccuracy) {
 		if (projectile.getOwner() instanceof StandEntity stand) {
 			EntityActionInstance curAction = stand.getCurStandAction();
-			if (curAction == null && ServerSideLivingClick.isEntityHoldingAnItem(stand)) {
+			if (curAction == null && ServerSideLivingClick.isEntityHoldingAProbablyInteractableItem(stand)) {
 				LivingComponentAction.getComponent(stand).setAction(new VanillaItemClickAsAction.ItemClickInstance(), SyncType.TRACKING_AND_SELF);
 			}
 			// if the stand is throwing multiple, for example, snowballs because the player is holding RMB, 

@@ -15,6 +15,7 @@ import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.common.CommonHooks;
 
 public class ClientSideClickCopypasta {
+	public static InteractionResult clickEventInteractionResult;
 
 	public static InteractionResult startUseItem() {
 		Minecraft mc = Minecraft.getInstance();
@@ -26,12 +27,13 @@ public class ClientSideClickCopypasta {
 				}
 
 				for (InteractionHand hand : InteractionHand.values()) {
+					clickEventInteractionResult = null;
 					InputEvent.InteractionKeyMappingTriggered inputEvent = ClientHooks.onClickInput(1, mc.options.keyUse, hand);
 					if (inputEvent.isCanceled()) {
 						if (inputEvent.shouldSwingHand()) {
 							mc.player.swing(hand);
 						}
-						return InteractionResult.SUCCESS; // I guess?
+						return clickEventInteractionResult != null ? clickEventInteractionResult : InteractionResult.PASS;
 					}
 					ItemStack item = mc.player.getItemInHand(hand);
 					if (!item.isItemEnabled(mc.level.enabledFeatures())) {

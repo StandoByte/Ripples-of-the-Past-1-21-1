@@ -2,7 +2,7 @@ package com.github.standobyte.jojo.client;
 
 import javax.annotation.Nullable;
 
-import com.github.standobyte.jojo.client.input.StandVanillaClickInput;
+import com.github.standobyte.jojo.client.input.interactionclick._3_StandVanillaClickInput;
 import com.github.standobyte.jojo.client.standskin.StandSkin;
 import com.github.standobyte.jojo.client.standskin.StandSkinColor;
 import com.github.standobyte.jojo.client.standskin.StandSkinsLoader;
@@ -51,7 +51,7 @@ public class ClientPowerCache {
 				if (power != null) {
 					availableAbilitiesCache[i] = power.updateAvailableMoves();
 					
-					StandVanillaClickInput.onMovesUpdate(power, availableAbilitiesCache[i]);
+					_3_StandVanillaClickInput.onMovesUpdate(power, availableAbilitiesCache[i]);
 				}
 			}
 		}

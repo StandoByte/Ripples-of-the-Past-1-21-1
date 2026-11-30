@@ -15,9 +15,9 @@ import com.github.standobyte.jojo.client.ClientPowerCache;
 import com.github.standobyte.jojo.client.input.AbilityInputState;
 import com.github.standobyte.jojo.client.input.HeldKeyTimer;
 import com.github.standobyte.jojo.client.input.InputHandler;
-import com.github.standobyte.jojo.client.input.StandVanillaClickInput;
 import com.github.standobyte.jojo.client.input.controlscheme.AbilityControlScheme;
 import com.github.standobyte.jojo.client.input.controlscheme.AbilityControlScheme.InputsByKeyModifier;
+import com.github.standobyte.jojo.client.input.interactionclick._3_StandVanillaClickInput;
 import com.github.standobyte.jojo.client.input.controlscheme.AbilityControlsEntry;
 import com.github.standobyte.jojo.client.input.controlscheme.AbilityHotbar;
 import com.github.standobyte.jojo.client.input.controlscheme.AbilityHotbarSlot;
@@ -348,7 +348,7 @@ public class PowerHudControlsElement extends HudElement {
 			
 			addBind(bindUI, key, false /* the control scheme binds are already sorted in the correct order, this needs to be true for binds that are added from outside */);
 		}
-		StandVanillaClickInput.addItemRightClickBindIcon(controlScheme, this);
+		_3_StandVanillaClickInput.addItemRightClickBindIcon(controlScheme, this);
 
 		// hotbars
 		for (AbilityHotbar hotbar : curGroup.hotbars) {

@@ -30,6 +30,7 @@ import com.github.standobyte.jojo.client.input.controlscheme.AbilityHotbarSlot;
 import com.github.standobyte.jojo.client.input.controlscheme.AllControlSchemes;
 import com.github.standobyte.jojo.client.input.controlscheme.ClientInputBind;
 import com.github.standobyte.jojo.client.input.controlscheme.ClientKey;
+import com.github.standobyte.jojo.client.input.interactionclick._1_VanillaRmbPriority;
 import com.github.standobyte.jojo.client.ui.AbilitySelectionWheel;
 import com.github.standobyte.jojo.client.ui.hud_power.PowerHud;
 import com.github.standobyte.jojo.client.ui.tutorial_toast.ModTutorialToasts;
@@ -70,7 +71,6 @@ import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
@@ -407,7 +407,7 @@ public class InputHandler {
 				cancelVanilla |= checkStartHotbarSelection(key) != null;
 			}
 		}
-		else if (forceUseVanillaRMBIfApplicable(key)) {
+		else if (_1_VanillaRmbPriority.forceUseVanillaRMBIfApplicable(mc, key)) {
 			setHeldKey = false;
 		}
 		else {
@@ -466,22 +466,6 @@ public class InputHandler {
 			putHeldKeyTimer(key, heldKeyTimer);
 		}
 		return cancelVanilla;
-	}
-	
-	public boolean forceUseVanillaRMBIfApplicable(ClientKey pressedKey) {
-		if (ClientKey.fromVanillaKeybind(mc.options.keyUse) == pressedKey
-				&& JojoMod.config.getClient().rmbVanillaPriority.getAsBoolean()
-				&& ClientUtil.getCameraEntity() == mc.player
-				&& mc.options.keyUse.isConflictContextAndModifierActive()
-				&& !mc.options.keyUse.isUnbound()) {
-			InteractionResult result = ClientSideClickCopypasta.startUseItem();
-			if (result != InteractionResult.PASS || mc.player.isUsingItem()) {
-				mc.options.keyUse.setDown(true);
-				return true;
-			}
-		}
-		
-		return false;
 	}
 	
 	@Deprecated

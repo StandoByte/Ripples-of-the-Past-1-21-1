@@ -22,6 +22,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BucketItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemCooldowns;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
@@ -300,8 +301,21 @@ public class ServerSideLivingClick {
 		}
 	}
 	
-	public static boolean isEntityHoldingAnItem(LivingEntity entity) {
-		return entity != null && (!entity.getMainHandItem().isEmpty() || !entity.getOffhandItem().isEmpty());
+	// TODO fix this dogshit properly (we might have to add a tag for items right-clickable by stands)
+	// This would work SO MUCH better if we already had some kind of item component for right click interactions
+	// Pls Mojang, I'll even stop replacing 'g' with 'k' if that happens
+	public static boolean isEntityHoldingAProbablyInteractableItem(LivingEntity entity) {
+		if (entity != null) {
+			ItemStack item = entity.getMainHandItem();
+			if (!item.isEmpty() && !(item.getItem().getClass() == Item.class)) {
+				return true;
+			}
+			item = entity.getOffhandItem();
+			if (!item.isEmpty() && !(item.getItem().getClass() == Item.class)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 

@@ -1,9 +1,13 @@
-package com.github.standobyte.jojo.client.input;
+package com.github.standobyte.jojo.client.input.interactionclick;
 
 import java.util.List;
 
 import com.github.standobyte.jojo.client.ClientGlobals;
 import com.github.standobyte.jojo.client.ClientPowerCache;
+import com.github.standobyte.jojo.client.input.AbilityInputState;
+import com.github.standobyte.jojo.client.input.ClientSideClickCopypasta;
+import com.github.standobyte.jojo.client.input.HeldKeyTimer;
+import com.github.standobyte.jojo.client.input.InputHandler;
 import com.github.standobyte.jojo.client.input.controlscheme.AbilityControlScheme;
 import com.github.standobyte.jojo.client.input.controlscheme.AbilityControlsEntry;
 import com.github.standobyte.jojo.client.input.controlscheme.AllControlSchemes;
@@ -32,6 +36,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.api.distmarker.Dist;
@@ -42,7 +47,7 @@ import net.neoforged.neoforge.client.settings.KeyModifier;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 @EventBusSubscriber(modid = JojoMod.MOD_ID, value = Dist.CLIENT)
-public class StandVanillaClickInput {
+public class _3_StandVanillaClickInput {
 
 	@SubscribeEvent
 	public static void onVanillaClickInput(InteractionKeyMappingTriggered event) {
@@ -53,16 +58,20 @@ public class StandVanillaClickInput {
 				case 0 -> {} // LMB
 				case 1 -> { // RMB
 					if (standCanRightClickItemsOrBlocks) {
-						boolean rightClickWithStandInsteadOfPlayer = stand.isManuallyControlled() || 
-								!InputHandler.inputsDisabled && ServerSideLivingClick.isEntityHoldingAnItem(stand);
+						boolean hasAnItem = ServerSideLivingClick.isEntityHoldingAProbablyInteractableItem(stand);
+						HitResult target = Minecraft.getInstance().hitResult;
+						boolean rightClickWithStandInsteadOfPlayer = 
+								stand.isManuallyControlled() && (target.getType() == HitResult.Type.BLOCK || hasAnItem)
+								|| !InputHandler.inputsDisabled && hasAnItem;
 						if (rightClickWithStandInsteadOfPlayer) {
+							ClientSideClickCopypasta.clickEventInteractionResult = InteractionResult.SUCCESS;
+							
 							event.setCanceled(true);
 							event.setSwingHand(false);
 							
 							ClientKey key = ClientKey.make(InputConstants.Type.MOUSE, keyCode);
 							InputHandler.getInstance().putHeldKeyTimer(key, new HeldKeyTimer(key, false, KeyModifier.NONE));
 							
-							HitResult target = Minecraft.getInstance().hitResult;
 							PacketDistributor.sendToServer(new ClStandClickPacket(target, key.keyId(), InteractionHand.MAIN_HAND, InteractionHand.OFF_HAND));
 						}
 					}
@@ -106,7 +115,7 @@ public class StandVanillaClickInput {
 	private static void hideMouseButtonStandKeybinds(StandPower power, AvailableAbilities abilities) {
 		if (!standCanRightClickItemsOrBlocks) return;
 		
-		if (ServerSideLivingClick.isEntityHoldingAnItem(power.getSummonedStandEntity())) {
+		if (ServerSideLivingClick.isEntityHoldingAProbablyInteractableItem(power.getSummonedStandEntity())) {
 			AbilityControlScheme controlScheme = AllControlSchemes.getForPowerType(power.getPowerType());
 			if (controlScheme != null) {
 				ClientKey RMB = InputHandler.RMB;
