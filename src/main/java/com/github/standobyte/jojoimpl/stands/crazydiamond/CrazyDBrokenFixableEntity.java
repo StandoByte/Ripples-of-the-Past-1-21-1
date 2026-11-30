@@ -27,6 +27,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.DragonFireball;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
+import net.minecraft.world.entity.projectile.LargeFireball;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -65,7 +66,7 @@ public class CrazyDBrokenFixableEntity extends Entity implements IEntityWithComp
 	public enum FixableEntityType {
 		EYE_OF_ENDER,
 		FIREWORK_ROCKET,
-		//GHAST_FIREBALL,
+		GHAST_FIREBALL,
 		DRAGON_FIREBALL/*,
 		SPLASH_POTION,
 		LINGERING_POTION*/
@@ -167,6 +168,13 @@ public class CrazyDBrokenFixableEntity extends Entity implements IEntityWithComp
 						exp = 10;
 					}
 				}
+				case GHAST_FIREBALL -> {
+					if (!item.isEmpty()) {
+						LargeFireball largefireball = new LargeFireball(level, standUser, standUser.getLookAngle(), 1);
+						largefireball.setPos(getX(), getY(), getZ());
+						level.addFreshEntity(largefireball);
+					}
+				}
 				case DRAGON_FIREBALL -> {
 					if (!item.isEmpty()) {
 						DragonFireball dragonfireball = new DragonFireball(level, standUser, standUser.getLookAngle());
@@ -205,6 +213,9 @@ public class CrazyDBrokenFixableEntity extends Entity implements IEntityWithComp
 					if (lingeringCloudEntity.getEntity(level) instanceof AreaEffectCloud cloud) {
 						cloud.setRadiusPerTick(-cloud.getRadius() / ticks);
 					}
+				}
+				case GHAST_FIREBALL -> {
+					// TODO fix the explosion consequences
 				}
 				case EYE_OF_ENDER, FIREWORK_ROCKET -> {}
 			}

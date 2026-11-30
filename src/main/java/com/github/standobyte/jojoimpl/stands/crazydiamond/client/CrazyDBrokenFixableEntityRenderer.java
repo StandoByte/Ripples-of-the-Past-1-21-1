@@ -67,7 +67,7 @@ public class CrazyDBrokenFixableEntityRenderer extends EntityRenderer<CrazyDBrok
 					
 				}
 			}
-			case DRAGON_FIREBALL -> {
+			case GHAST_FIREBALL, DRAGON_FIREBALL -> {
 				if (!entity.isBeingFixed()) {
 					poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
 					
