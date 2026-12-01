@@ -291,8 +291,8 @@ public class AbilityControlScheme {
 			}
 			
 			// ability hotbars
-			int i = 0;
 			for (AbilitiesHotbar hotbarTemplate : groupTemplate.hotbars) {
+				int i = 0;
 				AbilityHotbar clientHotbar = new AbilityHotbar(
 						ClientInputBind.toClientInput(hotbarTemplate.useAbilityKey), 
 						ClientInputBind.toClientInput(hotbarTemplate.switchAbilityKey));
