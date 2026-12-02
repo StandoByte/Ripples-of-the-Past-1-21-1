@@ -9,7 +9,7 @@ import java.util.Map;
 import javax.annotation.Nullable;
 
 import com.github.standobyte.jojo.client.ui.screen_jojomenu.stand.StandSkillsScreen;
-import com.github.standobyte.jojo.client.ui.skill_tree.DrawStandSkillIcon;
+import com.github.standobyte.jojo.client.ui.skill_tree.StandSkillIconRenderer;
 import com.github.standobyte.jojo.client.ui.skill_tree.SkillHolder;
 import com.github.standobyte.jojo.client.ui.skill_tree.SkillNode;
 import com.github.standobyte.jojo.client.ui.skill_tree.SkillNodeUI;
@@ -34,10 +34,10 @@ public abstract class StandSkillTreeUI {
 
 				@Override
 				protected void renderIcon(UnlockableSkill value, GuiGraphics guiGraphics, int x, int y) {
-					DrawStandSkillIcon.drawSkillIcon(skill, 
+					skill.skillIconRendering.drawSkillIcon(skill, 
 							screen_.abilityIconSprites, screen_.standSkin, 
 							guiGraphics, x + 8, y + 5, 
-							DrawStandSkillIcon.drawnAsSilhouette(skill, screen_.levelingData, screen_.unlockSkillChecks.get(skill.skillName)));
+							StandSkillIconRenderer.drawnAsSilhouette(skill, screen_.levelingData, screen_.unlockSkillChecks.get(skill.skillName)));
 				}
 			};
 			widget.x = nodePos.x;

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 
 import com.github.standobyte.jojo.client.standskin.text.StandSkinComponent;
+import com.github.standobyte.jojo.client.ui.skill_tree.StandSkillIconRenderer;
 import com.github.standobyte.jojo.powersystem.Power;
 import com.github.standobyte.jojo.powersystem.PowerClass;
 import com.github.standobyte.jojo.powersystem.PowerData;
@@ -31,6 +32,8 @@ public abstract class UnlockableSkill {
 	public String tlKeyName;
 	public String tlKeyDesc;
 	public String tlKeyControls;
+	
+	public StandSkillIconRenderer skillIconRendering = StandSkillIconRenderer.DEFAULT;
 
 	public UnlockableSkill(String name) {
 		this.skillName = name;
@@ -111,6 +114,11 @@ public abstract class UnlockableSkill {
 	public UnlockableSkill prerequisiteSkill(String name, String... other) {
 		this.prerequisiteSkills.add(name);
 		Collections.addAll(this.prerequisiteSkills, other);
+		return this;
+	}
+	
+	public UnlockableSkill withIconRender(StandSkillIconRenderer renderer) {
+		this.skillIconRendering = renderer;
 		return this;
 	}
 	

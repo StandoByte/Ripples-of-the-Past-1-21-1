@@ -9,6 +9,10 @@ import javax.annotation.Nullable;
 
 import org.jetbrains.annotations.ApiStatus;
 
+import com.github.standobyte.jojo.client.ClientProxy;
+import com.github.standobyte.jojo.client.standskin.StandSkin;
+import com.github.standobyte.jojo.client.standskin.sprites.AbilityIconSprites;
+import com.github.standobyte.jojo.client.ui.skill_tree.StandSkillIconRenderer;
 import com.github.standobyte.jojo.client.ui.skill_tree.more_complex.StandSkillTreeUILayout;
 import com.github.standobyte.jojo.init.power.ModStandAbilities;
 import com.github.standobyte.jojo.powersystem.ability.Ability;
@@ -23,7 +27,9 @@ import com.github.standobyte.jojo.powersystem.ability.controls.InputUseVanillaMa
 import com.github.standobyte.jojo.powersystem.standpower.StandInstance;
 import com.github.standobyte.jojo.powersystem.standpower.StandUnlockableSkill;
 import com.github.standobyte.jojo.powersystem.unlockableskill.UnlockableSkill;
+import com.github.standobyte.jojoimpl.stands._entitybase.StandEntityManualControlToggle;
 
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
@@ -215,7 +221,16 @@ public class MovesetBuilder {
 			}
 		}
 		.withAbility("manual_control")
-		.setIsStartingSkill());
+		.setIsStartingSkill()
+		.withIconRender(new StandSkillIconRenderer() {
+			@Override
+			public void drawSkillIcon(UnlockableSkill skill, AbilityIconSprites abilityIconSprites, StandSkin standSkin, 
+					GuiGraphics guiGraphics, int x, int y, boolean drawAsSilhouette) {
+				StandEntityManualControlToggle.renderManualControlSkillIcon(guiGraphics, 
+						x, y, StandSkillIconRenderer.skillSpriteColor(drawAsSilhouette), false, 
+						standSkin, ClientProxy.getClientPlayer() /* The ways of the class loader are mysterious. */);
+			}
+		}));
 	}
 	
 	protected void postInitControls() {
