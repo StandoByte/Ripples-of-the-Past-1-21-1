@@ -236,6 +236,12 @@ public final class ModItems {
 		.withTabFactory(ModItemsCreativeTab::new).build();
 		
 		Collections.addAll(tab.unfinishedItems, 
+				STAND_ARROW_METEORITE,
+				METEORIC_IRON,
+				METEORITE_CORE,
+				METEORIC_SCRAP,
+				METEORIC_INGOT,
+				
 				STONE_MASK,
 				WOODEN_COFFIN.get(DyeColor.RED),
 				KNIFE,
