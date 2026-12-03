@@ -59,6 +59,7 @@ import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
+// TODO move to screen.ui.screen_jojomenu
 public class CharacterProfileScreen extends Screen implements IJojoMenuScreen {
 	public LivingEntity character;
 	
