@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -31,6 +32,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackLinkedSet;
 import net.minecraft.world.level.ItemLike;
 
 public class ModItemsCreativeTab extends CreativeModeTab implements CustomRenderCreativeTab {
@@ -54,9 +56,12 @@ public class ModItemsCreativeTab extends CreativeModeTab implements CustomRender
 		addRegularItems(parameters);
 
 		HolderLookup.Provider registries = parameters.holders();
-		this.displayItems = new ArrayList<>(getDisplayItems());
-		Collection<ItemStack> tabItems = getDisplayItems();
-		Collection<ItemStack> searchItems = getSearchTabDisplayItems();
+		Collection<ItemStack> tabItems = new ArrayList<>(getDisplayItems());
+		Set<ItemStack> searchItems = ItemStackLinkedSet.createTypeAndComponentsSet();
+		searchItems.addAll(getSearchTabDisplayItems());
+
+		this.displayItems = tabItems;
+		this.displayItemsSearchTab = searchItems;
 		
 		// OOP was a mistake.
 //		CreativeModeTab.Output output = new CreativeModeTab.Output() {
