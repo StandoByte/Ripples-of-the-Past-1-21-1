@@ -53,6 +53,8 @@ public class ModItemsCreativeTab extends CreativeModeTab implements CustomRender
 	
 	@Override
 	public void buildContents(CreativeModeTab.ItemDisplayParameters parameters) {
+		if (!displayItems.isEmpty()) return;
+
 		addRegularItems(parameters);
 
 		HolderLookup.Provider registries = parameters.holders();
