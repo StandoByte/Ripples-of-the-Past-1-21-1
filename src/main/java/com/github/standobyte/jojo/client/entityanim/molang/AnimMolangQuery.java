@@ -1,5 +1,6 @@
 package com.github.standobyte.jojo.client.entityanim.molang;
 
+import org.apache.commons.lang3.mutable.MutableFloat;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -16,37 +17,46 @@ import team.unnamed.mocha.runtime.value.Value;
 public class AnimMolangQuery implements ObjectValue {
 	public static final String NAMESPACE = "query";
 	public static AnimMolangQuery instance = new AnimMolangQuery();
+	public static final ObjectProperty NIL = ObjectProperty.property(Value.nil(), true);
 	
 	protected AnimMolangQuery() {
 		reset();
 	}
 	
-	ObjectProperty head_x_rotation;
-	ObjectProperty head_y_rotation;
-    ObjectProperty extendablePartLength;
+	final MutableFloat head_x_rotation = new MutableFloat();
+	final MutableFloat head_y_rotation = new MutableFloat();
+	final MutableFloat extendablePartLength = new MutableFloat();
+	
+	final ObjectProperty property__head_x_rotation = ObjectProperty.property(new MutableFloatValue(head_x_rotation), false);
+	final ObjectProperty property__head_y_rotation = ObjectProperty.property(new MutableFloatValue(head_y_rotation), false);
+	final ObjectProperty property__extendablePartLength = ObjectProperty.property(new MutableFloatValue(extendablePartLength), false);
 	
 	public void fillContext(AnimMolangVariables variables) {
-		head_x_rotation = ObjectProperty.property(Value.of(variables.xRot), false);
-		head_y_rotation = ObjectProperty.property(Value.of(variables.yRot), false);
-		extendablePartLength = ObjectProperty.property(Value.of(variables.extendablePartLength), false);
+		head_x_rotation.setValue(variables.xRot);
+		head_y_rotation.setValue(variables.yRot);
+		extendablePartLength.setValue(variables.extendablePartLength);
 	}
 	
 	public void reset() {
-		head_x_rotation = ObjectProperty.property(Value.of(0), false);
-		head_y_rotation = ObjectProperty.property(Value.of(0), false);
-		extendablePartLength = ObjectProperty.property(Value.of(0), false);
+		head_x_rotation.setValue(0);
+		head_y_rotation.setValue(0);
+		extendablePartLength.setValue(0);
 	}
 	
 	@Override
 	public @Nullable ObjectProperty getProperty(@NotNull String name) {
-		switch (name) {
-			case "head_x_rotation": return head_x_rotation;
-			case "head_y_rotation": return head_y_rotation;
-            case "extendablePartLength": return extendablePartLength;
-		}
-		return null;
+		return switch (name) {
+			case "head_x_rotation" -> property__head_x_rotation;
+			case "head_y_rotation" -> property__head_y_rotation;
+            case "extendablePartLength" -> property__extendablePartLength;
+            default -> NIL;
+		};
 	}
 	
+	
+	public static ObjectProperty makeProperty(MutableFloat valueHolder) {
+		return ObjectProperty.property(new MutableFloatValue(valueHolder), false);
+	}
 	
 	public static class AnimMolangVariables {
 		public float xRot;
