@@ -19,6 +19,12 @@ group = mod_group_id
 repositories {
     mavenLocal()
     mavenCentral()
+    
+    // mochafloats
+    maven {
+        name = "RedlanceMinecraft"
+        url = uri("https://repo.redlance.org/public")
+    }
 }
 
 base {
@@ -111,13 +117,15 @@ repositories {
 
 dependencies {
     implementation "net.neoforged:neoforge:${neo_version}"
-    jarJar(implementation('team.unnamed:mocha')) {
-    	version {
-	    	strictly '[3.0.0, 3.1.0)'
-	        prefer '3.0.1'
+    jarJar(implementation("com.zigythebird:mochafloats")) {
+        version {
+            prefer '4.1.0'
         }
+        // Conflict with the Netty version used by NeoForge (for whatever reason)
+        exclude group: 'io.netty', module: 'netty-buffer'
+        exclude group: 'io.netty', module: 'netty-common'
     }
-    additionalRuntimeClasspath 'team.unnamed:mocha:3.0.1'
+    additionalRuntimeClasspath 'com.zigythebird:mochafloats:4.1.0'
     
     compileOnly("maven.modrinth:sodium:mc1.21.1-0.6.13-neoforge")
     compileOnly("maven.modrinth:iris:1.8.12+1.21.1-neoforge")

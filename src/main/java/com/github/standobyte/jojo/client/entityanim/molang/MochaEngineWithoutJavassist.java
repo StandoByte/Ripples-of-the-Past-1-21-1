@@ -14,6 +14,7 @@ import team.unnamed.mocha.MochaEngine;
 import team.unnamed.mocha.parser.MolangParser;
 import team.unnamed.mocha.parser.ParseException;
 import team.unnamed.mocha.parser.ast.Expression;
+import team.unnamed.mocha.parser.ast.FloatExpression;
 import team.unnamed.mocha.runtime.ExpressionInterpreter;
 import team.unnamed.mocha.runtime.MochaFunction;
 import team.unnamed.mocha.runtime.Scope;
@@ -39,8 +40,12 @@ public class MochaEngineWithoutJavassist<T> implements MochaEngine<T> {
     }
 
     @Override
-    public double eval(final @NotNull List<Expression> expressions) {
-        // create bindings that just apply for this evaluation
+    public float eval(final @NotNull List<Expression> expressions, final @Nullable Consumer<Scope> scopeConsumer) {
+        if (expressions.size() == 1 && expressions.get(0) instanceof FloatExpression expression) {
+            return expression.value();
+        }
+
+    	// create bindings that just apply for this evaluation
         final Scope local = scope.copy();
         {
             // create temp bindings
@@ -48,6 +53,7 @@ public class MochaEngineWithoutJavassist<T> implements MochaEngine<T> {
             local.set("temp", temp);
             local.set("t", temp);
         }
+        if (scopeConsumer != null && !local.readOnly()) scopeConsumer.accept(local);
         local.readOnly(true);
         ExpressionInterpreter<T> evaluator = new ExpressionInterpreter<>(entity, local);
         evaluator.warnOnReflectiveFunctionUsage(warnOnReflectiveFunctionUsage);
@@ -63,11 +69,11 @@ public class MochaEngineWithoutJavassist<T> implements MochaEngine<T> {
         }
 
         // ensure returned value is a number
-        return lastResult == null ? 0D : lastResult.getAsNumber();
+        return lastResult == null ? 0F : lastResult.getAsNumber();
     }
 
     @Override
-    public double eval(final @NotNull Reader source) {
+    public float eval(final @NotNull Reader source, @Nullable Consumer<Scope> scopeConsumer) {
         final List<Expression> parsed;
         try {
             parsed = parse(source);
@@ -80,11 +86,11 @@ public class MochaEngineWithoutJavassist<T> implements MochaEngine<T> {
         } catch (final IOException e) {
             throw new UncheckedIOException("Failed to read from given reader", e);
         }
-        return eval(parsed);
+        return eval(parsed, scopeConsumer);
     }
 
     @Override
-    public @NotNull MochaFunction prepareEval(final @NotNull Reader reader) {
+    public @NotNull MochaFunction prepareEval(final @NotNull Reader reader, final @Nullable Consumer<Scope> scopeConsumer) {
         final List<Expression> parsed;
         try {
             parsed = parse(reader);
@@ -93,14 +99,14 @@ public class MochaEngineWithoutJavassist<T> implements MochaEngine<T> {
             if (parseExceptionHandler != null) {
                 parseExceptionHandler.accept(e);
             }
-            return () -> 0D;
+            return () -> 0F;
         } catch (final IOException e) {
             throw new UncheckedIOException("Failed to read from given reader", e);
         }
         return new MochaFunction() {
             @Override
-            public double evaluate() {
-                return eval(parsed);
+            public float evaluate() {
+                return eval(parsed, scopeConsumer);
             }
 
             @Override
@@ -111,7 +117,7 @@ public class MochaEngineWithoutJavassist<T> implements MochaEngine<T> {
     }
 
     @Override
-    public @NotNull MochaFunction prepareEval(final @NotNull String code) {
+    public @NotNull MochaFunction prepareEval(final @NotNull String code, final @Nullable Consumer<Scope> scopeConsumer) {
         final List<Expression> parsed;
         try {
             parsed = parse(code);
@@ -122,8 +128,8 @@ public class MochaEngineWithoutJavassist<T> implements MochaEngine<T> {
             }
             return new MochaFunction() {
                 @Override
-                public double evaluate() {
-                    return 0D;
+                public float evaluate() {
+                    return 0F;
                 }
 
                 @Override
@@ -135,8 +141,8 @@ public class MochaEngineWithoutJavassist<T> implements MochaEngine<T> {
 
         return new MochaFunction() {
             @Override
-            public double evaluate() {
-                return eval(parsed);
+            public float evaluate() {
+                return eval(parsed, scopeConsumer);
             }
 
             @Override
@@ -148,6 +154,11 @@ public class MochaEngineWithoutJavassist<T> implements MochaEngine<T> {
 
     @Override
     public <F extends MochaCompiledFunction> @NotNull F compile(final @NotNull Reader reader, final @NotNull Class<F> interfaceType) {
+    	throw new UnsupportedOperationException("Failed to compile a Molang expression: CurseForge doesn't like javassist, so I can't use it :( Use prepareEval instead");
+    }
+
+    @Override
+    public <F extends MochaCompiledFunction> @NotNull F compile(@NotNull List<Expression> expressions, @NotNull Class<F> interfaceType) {
     	throw new UnsupportedOperationException("Failed to compile a Molang expression: CurseForge doesn't like javassist, so I can't use it :( Use prepareEval instead");
     }
 
