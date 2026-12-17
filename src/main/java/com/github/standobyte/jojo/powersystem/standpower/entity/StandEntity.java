@@ -664,6 +664,11 @@ public class StandEntity extends LivingEntity implements SummonedStand, IEntityW
 		return user != null ? distanceToSqr(user) < 4 : false;
 	}
 	
+	@Deprecated
+	public void onUnsummonUserInput() {
+		unsummonCommand();
+	}
+	
 	@Override
 	public boolean unsummonCommand() {
 		if (!this.isBeingRetracted()) {
