@@ -23,6 +23,11 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 
+/**
+ * An ability that sets a "continuous action" (aka EntityActionInstance) to the player, 
+ * to be used when an action needs a player animation, for example an attack with a windup animation.
+ * If you just need to do a simple action when the player clicks the ability, use {@link Ability}. Please.
+ */
 public class EntityActionAbility extends Ability implements EntityActionType {
 	protected Function<EntityActionType, ? extends EntityActionInstance> createActionObj;
 	protected ActionAnimIdentifier anim;

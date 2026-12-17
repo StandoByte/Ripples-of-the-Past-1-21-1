@@ -35,6 +35,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 
+/**
+ * Base ability class that does something when the player clicks it in their control scheme.
+ */
 public class Ability {
 	public final AbilityType<?> abilityType;
 	public final AbilityId abilityId;
@@ -250,7 +253,8 @@ public class Ability {
 
 	
 	/**
-	 * Is called in {@link com.github.standobyte.jojo.powersystem.ability.input.AbilityInput}
+	 * Is called in {@link com.github.standobyte.jojo.powersystem.ability.input.AbilityInput}.
+	 * In most cases you do not have to override this yourself.
 	 */
 	@ApiStatus.OverrideOnly
 	@Nullable
@@ -262,7 +266,7 @@ public class Ability {
 		return null;
 	}
 	
-	/** @deprecated Add a {@link BufferingState} argument to the end of this method's signature when overriding it. */
+	/** @deprecated If you really need to, override the method above instead. */
 	@Deprecated
 	public HeldInput onKeyPress(Level level, LivingEntity user, FriendlyByteBuf extraClientInput, 
 			InputMethod inputMethod, float clickHoldResolveTime) {

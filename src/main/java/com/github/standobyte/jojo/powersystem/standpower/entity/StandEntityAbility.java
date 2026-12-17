@@ -18,6 +18,11 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 
+/**
+ * An ability that sets a "continuous action" (aka EntityActionInstance) to the player's Stand entity, 
+ * with a Stand animation, to be used for stuff like a Stand attack with a windup animation.
+ * If you just need to do a simple action when the player clicks the ability, use {@link Ability}. Please.
+ */
 public class StandEntityAbility extends EntityActionAbility {
 	public boolean noFinisherBarDecay = false;
 
