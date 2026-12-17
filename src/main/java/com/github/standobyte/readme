@@ -55,3 +55,11 @@ Terminology:
 
     OBB (Oriented Bounding Box) - new hitbox type that can be rotated in 3 axis.
     ExtendableOBB - OBB with extend/shrink logic (based on OwnerboundProjectile with ExtendableModel). Can be used to add hitboxes to animated parts (Star Finger for example).
+
+SemVer notes:
+	0.4.2.0c
+	1st number (0): 0 - cringe boring pre-release with "random bullshit go", 1 - epic and fun release version with stuff to do
+    2nd number (4): Major API change, likely breaks compatibility of all the addons
+	3rd number (2): Content update (new Stand/ability/item/encounter/...)
+	4th number (0): Patch that adds new functions (addons made for the specific patch may be incompatible with older ones)
+	Optional letter: Patch that does not add new functions (you can 100% run addons made for version 0.4.2.0c on mod version 0.4.2.0b)
