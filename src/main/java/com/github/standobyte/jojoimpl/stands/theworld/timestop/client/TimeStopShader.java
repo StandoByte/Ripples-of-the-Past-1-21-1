@@ -34,6 +34,7 @@ public class TimeStopShader extends RotpShader {
 
 	private static RenderTarget unfrozenMaskTarget;
 	private static boolean maskHasData = false;
+	private static boolean maskClearedThisFrame = false;
 
 	private static final float RAINBOW_WAVE_TICKS = 43.0F;
 	private static final float FADE_OUT_TICKS = 12.0F;
@@ -64,6 +65,11 @@ public class TimeStopShader extends RotpShader {
 		}
 		else if (unfrozenMaskTarget.width != w || unfrozenMaskTarget.height != h) {
 			unfrozenMaskTarget.resize(w, h, Minecraft.ON_OSX);
+		}
+		if (!maskClearedThisFrame) {
+			unfrozenMaskTarget.clear(Minecraft.ON_OSX);
+			maskClearedThisFrame = true;
+			maskHasData = false;
 		}
 		return unfrozenMaskTarget;
 	}
@@ -133,6 +139,7 @@ public class TimeStopShader extends RotpShader {
 		sourceEntityId = -1;
 		sourcePosition = null;
 		hasSavedWorldMatrices = false;
+		maskClearedThisFrame = false;
 		if (unfrozenMaskTarget != null) {
 			unfrozenMaskTarget.clear(Minecraft.ON_OSX);
 			maskHasData = false;
@@ -230,10 +237,12 @@ public class TimeStopShader extends RotpShader {
 
 	@SubscribeEvent
 	public void onRenderFramePre(RenderFrameEvent.Pre event) {
+		maskClearedThisFrame = false;
 		if (unfrozenMaskTarget != null && (maskHasData || TimeStopClientState.isTimeStopped || glslShaderChain != null)) {
 			unfrozenMaskTarget.clear(Minecraft.ON_OSX);
 			Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
 			maskHasData = false;
+			maskClearedThisFrame = true;
 		}
 	}
 
@@ -282,6 +291,11 @@ public class TimeStopShader extends RotpShader {
 			RenderSystem.disableDepthTest();
 			RenderSystem.resetTextureMatrix();
 			glslShaderChain.process(partialTick);
+
+			if (unfrozenMaskTarget != null && maskHasData) {
+				unfrozenMaskTarget.clear(Minecraft.ON_OSX);
+				maskHasData = false;
+			}
 			mc.getMainRenderTarget().bindWrite(true);
 		}
 	}
