@@ -81,8 +81,8 @@ void main() {
             bool isExpanding = false;
             bool isCollapsing = false;
 
-            if (TSEffectTiming < 0.28) {
-                float p = TSEffectTiming / 0.28;
+            if (TSEffectTiming < 0.10) {
+                float p = TSEffectTiming / 0.10;
                 effectRadiusWorld = maxRadius * (1.0 - pow(1.0 - p, 2.0));
                 isExpanding = true;
             }
@@ -97,15 +97,15 @@ void main() {
 
             float distFromCenter = distance(texCoordCorr, centerCoord);
 
-            float expandFlash = exp(-pow((TSEffectTiming - 0.28) * 22.0, 2.0)) * 0.55;
+            float expandFlash = exp(-pow((TSEffectTiming - 0.10) * 22.0, 2.0)) * 0.55;
             float collapseFlash = exp(-pow((TSEffectTiming - 0.78) * 25.0, 2.0)) * 0.45;
             float flashIntensity = expandFlash + collapseFlash;
 
-            float ringProgress = clamp((TSEffectTiming - 0.04) / 0.48, 0.0, 1.0);
+            float ringProgress = clamp((TSEffectTiming - 0.02) / 0.35, 0.0, 1.0);
             float shockRingRadius = screenCornerDist * 1.45 * (1.0 - pow(1.0 - ringProgress, 1.6));
             float ringThickness = 0.022;
             float shockRing = exp(-pow((distFromCenter - shockRingRadius) / ringThickness, 2.0));
-            float ringActive = step(0.04, TSEffectTiming) * (1.0 - smoothstep(0.45, 0.54, TSEffectTiming));
+            float ringActive = step(0.02, TSEffectTiming) * (1.0 - smoothstep(0.32, 0.40, TSEffectTiming));
             shockRing *= ringActive;
 
             if (distFromCenter < effectRadiusWorld) {
@@ -152,13 +152,13 @@ void main() {
                 float outerDist = distFromCenter - effectRadiusWorld;
                 float outerBand = exp(-pow(outerDist * 28.0, 2.0)) * ((isExpanding || isCollapsing) ? 1.0 : 0.35);
 
-                vec3 baseOut = (TSEffectTiming < 0.28) ? rgb : applyTimeStopMask(rgb, maskAlpha);
+                vec3 baseOut = (TSEffectTiming < 0.10) ? rgb : applyTimeStopMask(rgb, maskAlpha);
 
                 if (outerBand > 0.01) {
                     vec2 dirFromCenter = normalize(texCoord - CenterScreenCoord + vec2(0.0001));
                     vec2 warpedCoord = clamp(texCoord - dirFromCenter * outerBand * 0.025, 0.001, 0.999);
                     vec3 warpedRgb = texture(DiffuseSampler, warpedCoord).rgb;
-                    if (TSEffectTiming >= 0.28) {
+                    if (TSEffectTiming >= 0.10) {
                         warpedRgb = applyTimeStopMask(warpedRgb, maskAlpha);
                     }
                     vec3 outerRainbow = animeRainbow(outerDist * 12.0 - TSTicks * 0.10);
