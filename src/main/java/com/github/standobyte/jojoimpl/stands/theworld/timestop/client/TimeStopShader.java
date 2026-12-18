@@ -8,7 +8,6 @@ import com.github.standobyte.jojo.client.CustomLevelRenderStages;
 import com.github.standobyte.jojo.client.shader.core.ManualInitPostChain;
 import com.github.standobyte.jojo.client.shader.core.RotpShader;
 import com.github.standobyte.jojo.core.JojoMod;
-import com.github.standobyte.jojo.powersystem.standpower.StandPower;
 import com.github.standobyte.jojo.powersystem.standpower.StandUtil;
 import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
 import com.mojang.blaze3d.pipeline.RenderTarget;
@@ -145,9 +144,9 @@ public class TimeStopShader extends RotpShader {
 			return source;
 		}
 		if (source instanceof LivingEntity living) {
-			StandPower standPower = StandPower.get(living);
-			if (standPower != null && standPower.getStandEntity() != null) {
-				return standPower.getStandEntity();
+			StandEntity stand = StandUtil.getSummonedStand(living);
+			if (stand != null) {
+				return stand;
 			}
 		}
 		return source;
@@ -268,9 +267,7 @@ public class TimeStopShader extends RotpShader {
 
 			Vec2 origin = getScreenOrigin(mc, partialTick);
 			float tsTicksVal = Math.max(0.0F, rainbowWaveTicks);
-			float tsLengthFlag = fadeOutTicks >= 0.0F
-					? (tsTicksVal + fadeOutTicks)
-					: (JojoMod.config.getClient().timeStopShake.getAsBoolean() ? 1000.0F : 2000.0F);
+			float tsLengthFlag = fadeOutTicks >= 0.0F ? (tsTicksVal + fadeOutTicks) : 1000.0F;
 			float fadeLength = fadeOutTicks >= 0.0F ? FADE_OUT_TICKS : 0.0F;
 
 			for (var pass : glslShaderChain.passes) {
