@@ -23,30 +23,32 @@ uniform vec3 Offset;
 uniform vec3 ColorScale;
 uniform float Saturation;
 
-vec3 frozenWorldColor(vec3 rgb) {
-    float strength = 1.0;
+vec3 desaturate(vec3 rgb) {
+    float saturation = Saturation;
+    float fadeIn = 1.0;
     float timeLeft = TSLength - TSTicks;
     if (FadeInLength > 0.0 && timeLeft < FadeInLength) {
-        strength = clamp(timeLeft / FadeInLength, 0.0, 1.0);
+        fadeIn = max(timeLeft, 0.0) / FadeInLength;
+        saturation = 1.0 - fadeIn * (1.0 - saturation);
     }
 
-    float luma = dot(rgb, Gray);
-    vec3 desaturated = mix(rgb, vec3(luma), 0.72 * strength);
-    vec3 tinted = desaturated * mix(vec3(1.0), vec3(0.86, 0.90, 1.08), strength);
-    tinted = mix(tinted, (tinted - 0.5) * 1.12 + 0.5, strength);
+    float RedValue = dot(rgb, mix(vec3(1.0, 0.0, 0.0), RedMatrix, fadeIn));
+    float GreenValue = dot(rgb, mix(vec3(0.0, 1.0, 0.0), GreenMatrix, fadeIn));
+    float BlueValue = dot(rgb, mix(vec3(0.0, 0.0, 1.0), BlueMatrix, fadeIn));
+    vec3 OutColor = vec3(RedValue, GreenValue, BlueValue);
 
-    float sat = mix(1.0, Saturation, strength);
-    float r = dot(tinted, mix(vec3(1.0, 0.0, 0.0), RedMatrix, strength));
-    float g = dot(tinted, mix(vec3(0.0, 1.0, 0.0), GreenMatrix, strength));
-    float b = dot(tinted, mix(vec3(0.0, 0.0, 1.0), BlueMatrix, strength));
-    vec3 outColor = (vec3(r, g, b) * ColorScale) + Offset * strength;
-    float outLuma = dot(outColor, Gray);
-    return mix(vec3(outLuma), outColor, sat);
+    OutColor = (OutColor * ColorScale) + Offset * fadeIn;
+
+    float Luma = dot(OutColor, Gray);
+    vec3 Chroma = OutColor - Luma;
+    OutColor = (Chroma * saturation) + Luma;
+
+    return OutColor;
 }
 
 vec3 applyTimeStopMask(vec3 rgb, float maskAlpha) {
     float maskWeight = smoothstep(0.88, 0.98, maskAlpha);
-    return mix(frozenWorldColor(rgb), rgb, maskWeight);
+    return mix(desaturate(rgb), rgb, maskWeight);
 }
 
 vec3 animeRainbow(float phase) {
@@ -176,3 +178,4 @@ void main() {
         fragColor = vec4(applyTimeStopMask(rgb, maskAlpha), 1.0);
     }
 }
+
