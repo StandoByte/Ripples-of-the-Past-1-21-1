@@ -23,22 +23,28 @@ uniform vec3 Offset;
 uniform vec3 ColorScale;
 uniform float Saturation;
 
-vec3 animeTimeStopPalette(vec3 rgb) {
+vec3 zaWarudoAnimeColor(vec3 rgb) {
     float luma = dot(rgb, vec3(0.299, 0.587, 0.114));
-    vec3 inv = 1.0 - rgb;
-    vec3 shifted = vec3(inv.g * 0.85, inv.b * 1.15, inv.r * 1.05);
-    shifted = clamp((shifted - 0.5) * 1.45 + 0.5, 0.0, 1.0);
+    float normLuma = clamp(pow(luma, 0.65) * 1.15, 0.0, 1.0);
 
-    vec3 deepShadow = vec3(0.05, 0.03, 0.14);
-    vec3 midTone = mix(vec3(0.12, 0.65, 0.45), vec3(0.75, 0.15, 0.65), smoothstep(0.2, 0.8, shifted.r));
-    vec3 highLight = vec3(0.45, 0.95, 0.90);
+    vec3 darkWindow = vec3(0.58, 0.52, 0.82);
+    vec3 deepShadow = vec3(0.22, 0.14, 0.34);
+    vec3 wallOlive = vec3(0.56, 0.66, 0.14);
+    vec3 brightCyan = vec3(0.32, 0.72, 0.82);
+    vec3 auraPink = vec3(0.85, 0.45, 0.78);
 
-    vec3 graded = mix(deepShadow, midTone, smoothstep(0.03, 0.35, luma));
-    graded = mix(graded, highLight, smoothstep(0.45, 0.92, luma));
+    float colorBias = clamp((rgb.r - rgb.b) * 1.5 + 0.5, 0.0, 1.0);
+    vec3 midPalette = mix(brightCyan, wallOlive, colorBias);
 
-    float nightPreserve = smoothstep(0.02, 0.25, luma);
-    vec3 finalTs = mix(deepShadow + shifted * 0.18, mix(shifted, graded, 0.58), nightPreserve);
-    return clamp(finalTs, 0.0, 1.0);
+    vec3 result = mix(darkWindow, deepShadow, smoothstep(0.0, 0.18, normLuma));
+    result = mix(result, midPalette, smoothstep(0.16, 0.48, normLuma));
+    result = mix(result, wallOlive * 1.15, smoothstep(0.45, 0.78, normLuma));
+    result = mix(result, auraPink, smoothstep(0.76, 1.0, normLuma));
+
+    float edgeContrast = fract(normLuma * 4.0) - 0.5;
+    result += edgeContrast * 0.06;
+
+    return clamp(result, 0.0, 1.0);
 }
 
 vec3 desaturate(vec3 rgb) {
@@ -145,14 +151,14 @@ void main() {
                 vec2 baseCoord = CenterScreenCoord + (texCoordCorr - centerCoord) * f / sizeCorr + shakeOffset;
 
                 vec2 dirFromCenter = normalize(texCoord - CenterScreenCoord + vec2(0.0001));
-                float chromaShift = 0.008 + pow(edgeRatio, 1.6) * 0.028;
+                float chromaShift = 0.012 + pow(edgeRatio, 1.5) * 0.032;
 
                 float r = texture(DiffuseSampler, clamp(baseCoord + dirFromCenter * chromaShift, 0.001, 0.999)).r;
                 float g = texture(DiffuseSampler, clamp(baseCoord, 0.001, 0.999)).g;
                 float b = texture(DiffuseSampler, clamp(baseCoord - dirFromCenter * chromaShift, 0.001, 0.999)).b;
                 vec3 rgbNew = vec3(r, g, b);
 
-                vec3 invertedColor = animeTimeStopPalette(rgbNew);
+                vec3 invertedColor = zaWarudoAnimeColor(rgbNew);
 
                 float broadRim = smoothstep(0.68, 0.99, edgeRatio);
                 float sharpEdge = smoothstep(0.92, 1.0, edgeRatio);
