@@ -134,13 +134,8 @@ void main() {
                 float b = texture(DiffuseSampler, clamp(baseCoord - dirFromCenter * chromaShift, 0.001, 0.999)).b;
                 vec3 rgbNew = vec3(r, g, b);
 
-                float origLuma = dot(rgbNew, vec3(0.299, 0.587, 0.114));
-                float darkFactor = smoothstep(0.05, 0.35, origLuma);
-                float contrast = mix(1.0, 1.25, darkFactor);
-
                 vec3 invertedColor = 1.0 - rgbNew;
-                invertedColor = clamp((invertedColor - 0.5) * contrast + 0.5, 0.0, 1.0);
-                invertedColor *= mix(0.68, 1.0, darkFactor);
+                invertedColor = clamp((invertedColor - 0.5) * 1.25 + 0.5, 0.0, 1.0);
 
                 float broadRim = smoothstep(0.68, 0.99, edgeRatio);
                 float sharpEdge = smoothstep(0.92, 1.0, edgeRatio);
