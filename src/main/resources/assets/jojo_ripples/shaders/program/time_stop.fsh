@@ -23,30 +23,6 @@ uniform vec3 Offset;
 uniform vec3 ColorScale;
 uniform float Saturation;
 
-float hash11(float p) {
-    p = fract(p * 0.1031);
-    p *= p + 33.33;
-    p *= p + p;
-    return fract(p);
-}
-
-float animeSpeedLines(vec2 uv, vec2 center, float aspect, float ticks, float intensity) {
-    if (intensity <= 0.001) return 0.0;
-    vec2 dir = uv - center;
-    dir.x *= aspect;
-    float dist = length(dir);
-    float angle = atan(dir.y, dir.x);
-
-    float sector = floor((angle + PI) / (2.0 * PI) * 140.0);
-    float rnd = hash11(sector + floor(ticks * 0.8) * 17.0);
-    float streak = smoothstep(0.62, 0.96, rnd);
-
-    float innerStart = mix(0.22, 0.48, hash11(sector * 1.37));
-    float radialMask = smoothstep(innerStart, innerStart + 0.18, dist);
-
-    return streak * radialMask * intensity;
-}
-
 float edgeOutline(vec2 uv, vec2 texelSize) {
     vec3 c  = texture(DiffuseSampler, uv).rgb;
     vec3 n  = texture(DiffuseSampler, clamp(uv + vec2(0.0, texelSize.y), 0.001, 0.999)).rgb;
@@ -62,23 +38,6 @@ float edgeOutline(vec2 uv, vec2 texelSize) {
 
     float edge = abs(lumN - lumS) + abs(lumE - lumW) + abs(4.0 * lumC - lumN - lumS - lumE - lumW) * 0.5;
     return smoothstep(0.14, 0.42, edge);
-}
-
-vec3 applyEndingPulse(vec3 color, vec2 uv, float maskAlpha) {
-    if (FadeInLength <= 0.0 || TSLength <= 0.0) return color;
-    float timeLeft = TSLength - TSTicks;
-    if (timeLeft >= FadeInLength || timeLeft < 0.0) return color;
-
-    float endProgress = 1.0 - (timeLeft / FadeInLength);
-    float pulse = 0.5 + 0.5 * sin(TSTicks * 1.4);
-    float strength = endProgress * (0.55 + 0.45 * pulse);
-
-    vec2 centered = uv - 0.5;
-    float vig = smoothstep(0.28, 0.78, length(centered));
-    vec3 vigTint = vec3(0.32, 0.14, 0.58);
-
-    float maskWeight = smoothstep(0.88, 0.98, maskAlpha);
-    return mix(color, vigTint, vig * strength * 0.55 * (1.0 - maskWeight * 0.7));
 }
 
 vec3 desaturate(vec3 rgb) {
@@ -108,8 +67,7 @@ vec3 applyTimeStopMask(vec3 rgb, float maskAlpha) {
     float maskWeight = smoothstep(0.88, 0.98, maskAlpha);
     vec3 base = mix(desaturate(rgb), rgb, maskWeight);
     float outline = edgeOutline(texCoord, 1.0 / max(InSize, vec2(1.0)));
-    base = mix(base, base * 0.42, outline * 0.45 * (1.0 - maskWeight));
-    return applyEndingPulse(base, texCoord, maskAlpha);
+    return mix(base, base * 0.42, outline * 0.45 * (1.0 - maskWeight));
 }
 
 vec3 animeRainbow(float phase) {
@@ -120,7 +78,6 @@ vec3 animeRainbow(float phase) {
 void main() {
     vec3 rgb = texture(DiffuseSampler, texCoord).rgb;
     float maskAlpha = texture(MaskSampler, texCoord).a;
-    float aspect = InSize.x / max(InSize.y, 1.0);
     vec2 texelSize = 1.0 / max(InSize, vec2(1.0));
 
     if (TSEffectLength > 0.0) {
@@ -171,9 +128,6 @@ void main() {
             float ringActive = step(0.04, TSEffectTiming) * (1.0 - smoothstep(0.45, 0.54, TSEffectTiming));
             shockRing *= ringActive;
 
-            float speedIntensity = isExpanding ? (1.0 - TSEffectTiming / 0.28) * 0.75 : (isCollapsing ? ((TSEffectTiming - 0.78) / 0.22) * 0.65 : 0.0);
-            float speedLines = animeSpeedLines(texCoord, CenterScreenCoord, aspect, TSTicks, speedIntensity);
-
             if (distFromCenter < effectRadiusWorld) {
                 float edgeRatio = distFromCenter / max(effectRadiusWorld, 0.0001);
 
@@ -217,7 +171,6 @@ void main() {
                 invertedColor += animeRainbow(distFromCenter * 4.0 - TSTicks * 0.08) * shockRing * 0.55;
                 invertedColor = mix(invertedColor, vec3(0.75, 0.95, 1.0), sharpEdge * 0.85);
                 invertedColor += vec3(0.85, 0.95, 1.0) * flashIntensity;
-                invertedColor += vec3(0.90, 0.95, 1.0) * speedLines * 0.65;
 
                 fragColor = vec4(clamp(invertedColor, 0.0, 1.0), 1.0);
             }
@@ -240,7 +193,6 @@ void main() {
 
                 baseOut += animeRainbow(distFromCenter * 4.0 - TSTicks * 0.08) * shockRing * 0.55;
                 baseOut += vec3(0.85, 0.95, 1.0) * flashIntensity;
-                baseOut += vec3(0.90, 0.95, 1.0) * speedLines * 0.65;
                 fragColor = vec4(clamp(baseOut, 0.0, 1.0), 1.0);
             }
         }
