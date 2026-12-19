@@ -42,11 +42,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 // FIXME time stop in NBT
-/*
- * - don't save this effect if the player logs out in multiplayer (only keep in singleplayer)
- * - when loading the effect from NBT in singleplayer, no entities have been loaded yet, 
- *   so TimeStopLevelTracker#add does nothing - defer the call somehow
- */
 public class TimeStopEffect extends StandEffectInstance implements TimeStopInstance {
 	@Nullable public AbilityId timeStopAbility;
 	public boolean playedFX = false;
@@ -55,6 +50,7 @@ public class TimeStopEffect extends StandEffectInstance implements TimeStopInsta
 	public float cooldownMultiplier = 3;
 	public ChunkPos initialPos;
 	public int tsTicks = 0;
+	public int windupTicks = 0;
 
 	public TimeStopEffect(EntityCustomEffectType<?> effectType) {
 		super(effectType);
@@ -73,6 +69,14 @@ public class TimeStopEffect extends StandEffectInstance implements TimeStopInsta
 	
 	public static final int TIME_RESUME_SOUND_TICKS = 10;
 	public static final int TIME_RESUME_VOICELINE_TICKS = 30;
+
+	public int getWindupTicks() {
+		return 23;
+	}
+
+	public boolean isInWindupPhase() {
+		return windupTicks < getWindupTicks();
+	}
 
 	@Override
 	protected void start() {
@@ -99,6 +103,12 @@ public class TimeStopEffect extends StandEffectInstance implements TimeStopInsta
 
 	@Override
 	protected void tick() {
+		int windup = getWindupTicks();
+		if (windupTicks < windup) {
+			windupTicks++;
+			return;
+		}
+
 		tsTicks++;
 		if (!level.isClientSide()) {
 			if (tsTicks >= duration) {
@@ -139,7 +149,7 @@ public class TimeStopEffect extends StandEffectInstance implements TimeStopInsta
 		Optional<Vec3> pos = user != null ? Optional.of(user.position()) : Optional.empty();
 		int userId = user != null ? user.getId() : -1;
 		
-		return new TimeStopVFXPacket(standId, selectedSkin, pos, userId, state);
+		return new TimeStopVFXPacket(standId, selectedSkin, pos, userId, duration, state);
 	}
 
 	@Override
@@ -149,7 +159,8 @@ public class TimeStopEffect extends StandEffectInstance implements TimeStopInsta
 			levelTracker.remove(this);
 			
 			if (timeStopAbility != null) {
-				int cooldown = (int) (tickCount * cooldownMultiplier);
+				int effectiveTicks = Math.max(1, tsTicks);
+				int cooldown = (int) (effectiveTicks * cooldownMultiplier);
 				AbilityCooldownTracker.setCooldown(getStandUser(), timeStopAbility, cooldown);
 			}
 		}
@@ -178,41 +189,33 @@ public class TimeStopEffect extends StandEffectInstance implements TimeStopInsta
 	
 	public static boolean canEntitySeeInStoppedTime(LivingEntity entity) {
 		return true;
-//		StandPower standPower = StandPower.get(entity);
-//		if (standPower != null) {
-//			var unlockedSkills = standPower.getCurTypeData();
-//			if (unlockedSkills.isSkillUnlocked("time_stop")) {
-//				return true;
-//			}
-//		}
-//		return false;
 	}
 
-
-
-	// copypasted from the BlockPos codec
 	public static final Codec<ChunkPos> FUCK_MY_LIFE = Codec.INT_STREAM.<ChunkPos>comapFlatMap(
 			intStream -> Util.fixedSize(intStream, 2).map(arr -> new ChunkPos(arr[0], arr[1])),
 			chunkPos -> IntStream.of(chunkPos.x, chunkPos.z))
-			.stable() /* unlike my mental state */;
+			.stable();
 
 	
 	@Override
 	public void writeAdditionalPacketData(FriendlyByteBuf buf, boolean sendingToUser) {
 		super.writeAdditionalPacketData(buf, sendingToUser);
 		buf.writeVarInt(tsTicks);
+		buf.writeVarInt(windupTicks);
 	}
 
 	@Override
 	public void readAdditionalPacketData(FriendlyByteBuf buf, boolean clientIsUser) {
 		super.readAdditionalPacketData(buf, clientIsUser);
 		tsTicks = buf.readVarInt();
+		windupTicks = buf.readVarInt();
 	}
 	
 	@Override
 	protected void writeAdditionalSaveData(CompoundTag nbt) {
 		super.writeAdditionalSaveData(nbt);
 		nbt.putInt("TSTicks", tsTicks);
+		nbt.putInt("WindupTicks", windupTicks);
 		nbt.putInt("Duration", duration);
 		nbt.putFloat("CooldownMult", cooldownMultiplier);
 		nbt.putBoolean("PlayedFX", playedFX);
@@ -227,6 +230,7 @@ public class TimeStopEffect extends StandEffectInstance implements TimeStopInsta
 	protected void readAdditionalSaveData(CompoundTag nbt) {
 		super.readAdditionalSaveData(nbt);
 		tsTicks = nbt.getInt("TSTicks");
+		windupTicks = nbt.getInt("WindupTicks");
 		duration = nbt.getInt("Duration");
 		cooldownMultiplier = nbt.getFloat("CooldownMult");
 		playedFX = nbt.getBoolean("PlayedFX");
@@ -245,7 +249,6 @@ public class TimeStopEffect extends StandEffectInstance implements TimeStopInsta
 			variables.synchedData.set(JojoModEntityVariables.STOPPED_IN_TIME.param, isFrozen);
 			variables.synchedData.set(JojoModEntityVariables.CAN_SEE_IN_STOPPED_TIME.param, canSee);
 			if (isFrozen) {
-				// should prevent the old position desync if the entity was moving at high speed
 				PacketDistributor.sendToPlayersTrackingEntityAndSelf(entity, new EntityDirectPosNoLerpPacket(entity.getId(), entity.position()));
 			}
 		}

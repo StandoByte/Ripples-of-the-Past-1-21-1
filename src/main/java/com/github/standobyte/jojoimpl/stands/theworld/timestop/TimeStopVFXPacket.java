@@ -25,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-public record TimeStopVFXPacket(ResourceLocation standId, Optional<ResourceLocation> selectedSkin, Optional<Vec3> pos, int userId, TimeStopVFXState state) implements CustomPacketPayload {
+public record TimeStopVFXPacket(ResourceLocation standId, Optional<ResourceLocation> selectedSkin, Optional<Vec3> pos, int userId, int duration, TimeStopVFXState state) implements CustomPacketPayload {
 	private static CustomPacketPayload.Type<TimeStopVFXPacket> type;
 	
 	public enum TimeStopVFXState {
@@ -57,43 +57,44 @@ public record TimeStopVFXPacket(ResourceLocation standId, Optional<ResourceLocat
 				ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs::optional), TimeStopVFXPacket::selectedSkin,
 				StreamCodecs.VEC_3D_APPROX.apply(ByteBufCodecs::optional), TimeStopVFXPacket::pos, 
 				ByteBufCodecs.INT, TimeStopVFXPacket::userId, 
+				ByteBufCodecs.VAR_INT, TimeStopVFXPacket::duration,
 				NeoForgeStreamCodecs.enumCodec(TimeStopVFXState.class), TimeStopVFXPacket::state, 
 				TimeStopVFXPacket::new);
 
 		@Override
 		public void handle(TimeStopVFXPacket payload, IPayloadContext context) {
-			TimeStopShader timeStopShader = ModShaders.getInstance().timeStop;
-			StandSkin standSkin = StandSkinsLoader.getInstance().getSkinFromId(payload.standId, payload.selectedSkin());
-			if (standSkin != null) {
-				// TODO play sound
-				ManualInitPostChain vfx = standSkin.getShaderPostChain(TimeStopShader.SHADER_PATH);
-				switch (payload.state) {
-					case STARTUP -> {
-						if (vfx != null) {
-							timeStopShader.set(vfx);
+			context.enqueueWork(() -> {
+				TimeStopShader timeStopShader = ModShaders.getInstance().timeStop;
+				StandSkin standSkin = StandSkinsLoader.getInstance().getSkinFromId(payload.standId, payload.selectedSkin());
+				StandSkin baseSkin = StandSkinsLoader.getInstance().getSkinFromId(payload.standId, Optional.empty());
+				StandSkin shaderSkin = baseSkin != null ? baseSkin : standSkin;
+				if (standSkin != null) {
+					ManualInitPostChain vfx = shaderSkin.getShaderPostChain(TimeStopShader.SHADER_PATH);
+					switch (payload.state) {
+						case STARTUP -> {
+							if (vfx != null) {
+								timeStopShader.set(vfx, payload.userId(), payload.pos().orElse(null), payload.duration(), true);
+							}
+							SoundEvent timeStopSound = ClientsideSoundsHelper.withStandSkin(
+									ModSoundEvents.TIME_STOP.get(), payload.standId, Optional.of(standSkin.skinId));
+							ClientsideSoundsHelper.playSimpleSoundInstance(timeStopSound, 1, 1, SoundSource.AMBIENT, null);
 						}
-						SoundEvent timeStopSound = ClientsideSoundsHelper.withStandSkin(
-								ModSoundEvents.TIME_STOP.get(), payload.standId, Optional.of(standSkin.skinId));
-						ClientsideSoundsHelper.playSimpleSoundInstance(timeStopSound, 1, 1, SoundSource.AMBIENT, null);
-					}
-					case ACTIVE -> {
-						if (vfx != null) {
-							timeStopShader.set(vfx);
+						case ACTIVE -> {
+							if (vfx != null) {
+								timeStopShader.set(vfx, payload.userId(), payload.pos().orElse(null), payload.duration(), false);
+							}
 						}
-					}
-					case FADE_OUT -> {
-						if (vfx != null) {
+						case FADE_OUT -> {
 							timeStopShader.startFadeOut();
+							SoundEvent timeResumeSound = ClientsideSoundsHelper.withStandSkin(
+									ModSoundEvents.TIME_RESUME.get(), payload.standId, Optional.of(standSkin.skinId));
+							ClientsideSoundsHelper.playSimpleSoundInstance(timeResumeSound, 1, 1, SoundSource.AMBIENT, null);
 						}
-						SoundEvent timeResumeSound = ClientsideSoundsHelper.withStandSkin(
-								ModSoundEvents.TIME_RESUME.get(), payload.standId, Optional.of(standSkin.skinId));
-						ClientsideSoundsHelper.playSimpleSoundInstance(timeResumeSound, 1, 1, SoundSource.AMBIENT, null);
 					}
-					
 				}
-			}
-			
-			TimeStopClientState.partialTick = ClientUtil.partialTick();
+				
+				TimeStopClientState.partialTick = ClientUtil.partialTick();
+			});
 		}
 		
 	}
