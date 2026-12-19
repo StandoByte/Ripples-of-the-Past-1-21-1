@@ -23,32 +23,6 @@ uniform vec3 Offset;
 uniform vec3 ColorScale;
 uniform float Saturation;
 
-vec3 rgb2hsv(vec3 c) {
-    vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
-    vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
-    vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
-    float d = q.x - min(q.w, q.y);
-    float e = 1.0e-10;
-    return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);
-}
-
-vec3 hsv2rgb(vec3 c) {
-    vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
-    vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
-    return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
-}
-
-vec3 uniformJojoWaveColor(vec3 rgb) {
-    vec3 hsv = rgb2hsv(rgb);
-    float detail = fract(hsv.z * 3.0);
-    hsv.z = mix(0.28, 0.62, smoothstep(0.0, 1.0, hsv.z)) + (detail - 0.5) * 0.08;
-    hsv.x = fract(hsv.x + 0.52);
-    hsv.y = clamp(hsv.y * 1.3 + 0.35, 0.35, 0.95);
-    vec3 col = hsv2rgb(hsv);
-    col = clamp((col - 0.5) * 1.25 + 0.5, 0.0, 1.0);
-    return col;
-}
-
 vec3 desaturate(vec3 rgb) {
     float saturation = Saturation;
     float fadeIn = 1.0;
@@ -160,7 +134,8 @@ void main() {
                 float b = texture(DiffuseSampler, clamp(baseCoord - dirFromCenter * chromaShift, 0.001, 0.999)).b;
                 vec3 rgbNew = vec3(r, g, b);
 
-                vec3 invertedColor = uniformJojoWaveColor(rgbNew);
+                vec3 invertedColor = 1.0 - rgbNew;
+                invertedColor = clamp((invertedColor - 0.5) * 1.25 + 0.5, 0.0, 1.0);
 
                 float broadRim = smoothstep(0.68, 0.99, edgeRatio);
                 float sharpEdge = smoothstep(0.92, 1.0, edgeRatio);
