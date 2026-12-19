@@ -7,6 +7,8 @@ import com.github.standobyte.jojo.client.ui.screen_jojomenu.JojoMenuTabs;
 import com.github.standobyte.jojo.client.ui.screen_jojomenu.Tab;
 import com.github.standobyte.jojo.config.stand_toggles.StandTogglesHandler;
 import com.github.standobyte.jojo.core.JojoMod;
+import com.github.standobyte.jojo.network.c2s.ClNoParamsPacket;
+import com.github.standobyte.jojo.network.c2s.ClNoParamsPacket.PacketType;
 import com.github.standobyte.jojo.powersystem.PowerClass;
 import com.github.standobyte.jojo.powersystem.playerpower.PlayerPower;
 import com.github.standobyte.jojo.powersystem.standpower.StandPower;
@@ -17,6 +19,7 @@ import net.minecraft.client.Minecraft;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.client.settings.KeyModifier;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 public class VanillaKeybinds {
 	public static final String MAIN_CATEGORY = "key.categories." + JojoMod.MOD_ID;
@@ -28,6 +31,9 @@ public class VanillaKeybinds {
 	public VanillaKeyMappingExtended disableHUDControls;
 	public VanillaKeyMappingExtended jojoStuffMenu;
 	public VanillaKeyMappingExtended standManualControl;
+	
+	public static final String OPTIONAL_CATEGORY = "key.categories." + JojoMod.MOD_ID + ".extra";
+	public VanillaKeyMappingExtended openClothesInventory;
 	
 	public static VanillaKeybinds register(RegisterKeyMappingsEvent event) {
 		VanillaKeybinds binds = new VanillaKeybinds();
@@ -97,6 +103,13 @@ public class VanillaKeybinds {
 				InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_O, MAIN_CATEGORY)
 				.inInitOrder());
 		
+		
+		event.register(binds.openClothesInventory = new VanillaKeyMappingExtended(
+				JojoMod.MOD_ID + ".key.clothes_menu", 
+				KeyConflictContext.IN_GAME, 
+				InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, OPTIONAL_CATEGORY)
+				.inInitOrder());
+		
 		return binds;
 	}
 	
@@ -132,7 +145,11 @@ public class VanillaKeybinds {
 				tab.onClick(mc, mc.screen);
 			}
 		}
-		
+
+		if (consumeAllClicks(openClothesInventory)) {
+			PacketDistributor.sendToServer(ClNoParamsPacket.of(PacketType.OPEN_CLOTHES));
+		}
+
 		StandTogglesHandler.onTickPost(mc);
 	}
 	
