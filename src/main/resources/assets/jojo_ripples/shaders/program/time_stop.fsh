@@ -134,11 +134,10 @@ void main() {
                 float b = texture(DiffuseSampler, clamp(baseCoord - dirFromCenter * chromaShift, 0.001, 0.999)).b;
                 vec3 rgbNew = vec3(r, g, b);
 
-                float origLuma = dot(rgbNew, vec3(0.299, 0.587, 0.114));
-                vec3 invertedColor = 1.0 - rgbNew;
+                float maxC = max(max(rgbNew.r, rgbNew.g), rgbNew.b);
+                vec3 dayNormalized = (maxC > 0.004) ? (rgbNew / maxC) * clamp(pow(maxC, 0.45), 0.52, 1.0) : vec3(0.45, 0.48, 0.55);
+                vec3 invertedColor = 1.0 - dayNormalized;
                 invertedColor = clamp((invertedColor - 0.5) * 1.25 + 0.5, 0.0, 1.0);
-                float nightClamp = mix(0.68, 1.0, smoothstep(0.04, 0.28, origLuma));
-                invertedColor *= nightClamp;
 
                 float broadRim = smoothstep(0.68, 0.99, edgeRatio);
                 float sharpEdge = smoothstep(0.92, 1.0, edgeRatio);
@@ -149,7 +148,7 @@ void main() {
                 invertedColor = mix(invertedColor, vec3(0.75, 0.95, 1.0), sharpEdge * 0.85);
                 invertedColor += vec3(0.85, 0.95, 1.0) * flashIntensity;
 
-                fragColor = vec4(clamp(invertedColor, 0.0, 1.0), 1.0);
+                fragColor = vec4(invertedColor, 1.0);
             }
             else {
                 float outerDist = distFromCenter - effectRadiusWorld;
@@ -170,7 +169,7 @@ void main() {
 
                 baseOut += animeRainbow(distFromCenter * 4.0 - TSTicks * 0.08) * shockRing * 0.55;
                 baseOut += vec3(0.85, 0.95, 1.0) * flashIntensity;
-                fragColor = vec4(clamp(baseOut, 0.0, 1.0), 1.0);
+                fragColor = vec4(baseOut, 1.0);
             }
         }
         else {
