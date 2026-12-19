@@ -65,6 +65,8 @@
   "jojo_ripples.key.jojo_menu": "Меню ДжоДжо",
   "jojo_ripples.key.jojo_menu.desc": "Меню механик мода ROTP, таких как открываемые навыки, кастомизация схем управления, скины Стендов и т.д.",
   "jojo_ripples.key.stand_remote_control": "Дистанционное управление Стендом",
+  "key.categories.jojo_ripples.extra": "ДжоДжо: Ripples of the Past (опциональные клавиши)",
+  "jojo_ripples.key.clothes_menu": "Открыть инвентарь с одеждой",
   
   "jojo_ripples.tutorial.summon_stand.tmp": "[%s] - призвать Стенд",
   "jojo_ripples.tutorial.summon_stand.1": "[%s] - призвать Стенд,",
