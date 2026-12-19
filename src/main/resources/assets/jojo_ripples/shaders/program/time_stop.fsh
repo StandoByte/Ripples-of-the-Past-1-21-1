@@ -23,23 +23,6 @@ uniform vec3 Offset;
 uniform vec3 ColorScale;
 uniform float Saturation;
 
-float edgeOutline(vec2 uv, vec2 texelSize) {
-    vec3 c  = texture(DiffuseSampler, uv).rgb;
-    vec3 n  = texture(DiffuseSampler, clamp(uv + vec2(0.0, texelSize.y), 0.001, 0.999)).rgb;
-    vec3 s  = texture(DiffuseSampler, clamp(uv - vec2(0.0, texelSize.y), 0.001, 0.999)).rgb;
-    vec3 e  = texture(DiffuseSampler, clamp(uv + vec2(texelSize.x, 0.0), 0.001, 0.999)).rgb;
-    vec3 w  = texture(DiffuseSampler, clamp(uv - vec2(texelSize.x, 0.0), 0.001, 0.999)).rgb;
-
-    float lumC = dot(c, vec3(0.299, 0.587, 0.114));
-    float lumN = dot(n, vec3(0.299, 0.587, 0.114));
-    float lumS = dot(s, vec3(0.299, 0.587, 0.114));
-    float lumE = dot(e, vec3(0.299, 0.587, 0.114));
-    float lumW = dot(w, vec3(0.299, 0.587, 0.114));
-
-    float edge = abs(lumN - lumS) + abs(lumE - lumW) + abs(4.0 * lumC - lumN - lumS - lumE - lumW) * 0.5;
-    return smoothstep(0.14, 0.42, edge);
-}
-
 vec3 desaturate(vec3 rgb) {
     float saturation = Saturation;
     float fadeIn = 1.0;
@@ -65,9 +48,7 @@ vec3 desaturate(vec3 rgb) {
 
 vec3 applyTimeStopMask(vec3 rgb, float maskAlpha) {
     float maskWeight = smoothstep(0.88, 0.98, maskAlpha);
-    vec3 base = mix(desaturate(rgb), rgb, maskWeight);
-    float outline = edgeOutline(texCoord, 1.0 / max(InSize, vec2(1.0)));
-    return mix(base, base * 0.42, outline * 0.45 * (1.0 - maskWeight));
+    return mix(desaturate(rgb), rgb, maskWeight);
 }
 
 vec3 animeRainbow(float phase) {
@@ -78,7 +59,6 @@ vec3 animeRainbow(float phase) {
 void main() {
     vec3 rgb = texture(DiffuseSampler, texCoord).rgb;
     float maskAlpha = texture(MaskSampler, texCoord).a;
-    vec2 texelSize = 1.0 / max(InSize, vec2(1.0));
 
     if (TSEffectLength > 0.0) {
         float TSEffectTiming = TSTicks / TSEffectLength;
@@ -159,9 +139,6 @@ void main() {
                 invertedColor = clamp((invertedColor - 0.5) * 1.25 + 0.5, 0.0, 1.0);
                 float nightClamp = mix(0.54, 1.0, smoothstep(0.04, 0.28, origLuma));
                 invertedColor *= nightClamp;
-
-                float outline = edgeOutline(clamp(baseCoord, 0.001, 0.999), texelSize);
-                invertedColor = mix(invertedColor, vec3(0.04, 0.02, 0.10), outline * 0.55);
 
                 float broadRim = smoothstep(0.68, 0.99, edgeRatio);
                 float sharpEdge = smoothstep(0.92, 1.0, edgeRatio);
