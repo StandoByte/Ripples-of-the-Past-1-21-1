@@ -113,37 +113,31 @@ void main() {
 
             float r1 = 0.0;
             float r2 = 0.0;
-            float r3 = 0.0;
-            bool isCollapsing = TSEffectTiming >= 0.72;
+            bool isCollapsing = TSEffectTiming >= 0.56;
 
             if (!isCollapsing) {
-                float p1 = clamp(TSEffectTiming / 0.26, 0.0, 1.0);
+                float p1 = clamp(TSEffectTiming / 0.34, 0.0, 1.0);
                 r1 = maxRadius * (1.0 - pow(1.0 - p1, 2.1));
 
-                float p2 = clamp((TSEffectTiming - 0.11) / 0.30, 0.0, 1.0);
+                float p2 = clamp((TSEffectTiming - 0.14) / 0.36, 0.0, 1.0);
                 r2 = maxRadius * (1.0 - pow(1.0 - p2, 1.9));
-
-                float p3 = clamp((TSEffectTiming - 0.34) / 0.22, 0.0, 1.0);
-                r3 = maxRadius * (1.0 - pow(1.0 - p3, 1.7));
             }
             else {
-                float cp = (TSEffectTiming - 0.72) / 0.28;
-                float c1 = clamp(1.0 - cp / 0.96, 0.0, 1.0);
-                float c2 = clamp(1.0 - (cp - 0.04) / 0.88, 0.0, 1.0);
-                float c3 = clamp(1.0 - (cp - 0.10) / 0.78, 0.0, 1.0);
+                float cp = (TSEffectTiming - 0.56) / 0.44;
+                float c1 = clamp(1.0 - cp, 0.0, 1.0);
+                float c2 = clamp(1.0 - cp / 0.86, 0.0, 1.0);
 
-                r1 = maxRadius * pow(c1, 1.6);
-                r2 = maxRadius * pow(c2, 1.7);
-                r3 = maxRadius * pow(c3, 1.8);
+                r1 = maxRadius * pow(c1, 1.65);
+                r2 = maxRadius * pow(c2, 1.75);
             }
 
-            float flash1 = exp(-pow((TSEffectTiming - 0.26) * 24.0, 2.0)) * 0.42;
-            float flash2 = exp(-pow((TSEffectTiming - 0.41) * 22.0, 2.0)) * 0.50;
-            float flashCollapse = exp(-pow((TSEffectTiming - 0.72) * 24.0, 2.0)) * 0.45;
-            float flashEnd = exp(-pow((TSEffectTiming - 0.98) * 30.0, 2.0)) * 0.55;
+            float flash1 = exp(-pow((TSEffectTiming - 0.34) * 24.0, 2.0)) * 0.42;
+            float flash2 = exp(-pow((TSEffectTiming - 0.50) * 22.0, 2.0)) * 0.50;
+            float flashCollapse = exp(-pow((TSEffectTiming - 0.56) * 24.0, 2.0)) * 0.40;
+            float flashEnd = exp(-pow((TSEffectTiming - 0.98) * 30.0, 2.0)) * 0.45;
             float flashIntensity = flash1 + flash2 + flashCollapse + flashEnd;
 
-            float activeWaveMask = smoothstep(r1 + 0.02, r1 - 0.04, distFromCenter) * (1.0 - smoothstep(r3 + 0.02, r3 - 0.05, distFromCenter));
+            float activeWaveMask = smoothstep(r1 + 0.02, r1 - 0.04, distFromCenter);
 
             vec2 dirFromCenter = normalize(texCoord - CenterScreenCoord + vec2(0.0001));
             float edgeRatio1 = clamp(distFromCenter / max(r1, 0.0001), 0.0, 1.0);
@@ -168,32 +162,25 @@ void main() {
             float b = texture(DiffuseSampler, clamp(baseCoord - dirFromCenter * chromaShift, 0.001, 0.999)).b;
             vec3 sampledRgb = vec3(r, g, b);
 
-            vec3 stage0 = rgb;
+            vec3 outsideColor = isCollapsing ? applyTimeStopMask(rgb, maskAlpha) : rgb;
             vec3 stage1 = safeInversionWave(sampledRgb);
             vec3 stage2 = zaWarudoPaletteWave(sampledRgb);
-            vec3 stage3 = applyTimeStopMask(sampledRgb, maskAlpha);
 
             float w1 = smoothstep(r1 + 0.015, r1 - 0.035, distFromCenter) * step(0.0001, r1);
             float w2 = smoothstep(r2 + 0.015, r2 - 0.040, distFromCenter) * step(0.0001, r2);
-            float w3 = smoothstep(r3 + 0.015, r3 - 0.045, distFromCenter) * step(0.0001, r3);
 
-            vec3 color = mix(stage0, stage1, w1);
+            vec3 color = mix(outsideColor, stage1, w1);
             color = mix(color, stage2, w2);
-            color = mix(color, stage3, w3);
-
-            float maskWeight = smoothstep(0.88, 0.98, maskAlpha);
-            color = mix(color, sampledRgb, maskWeight * 0.85);
 
             float rim1 = exp(-pow((distFromCenter - r1) / 0.018, 2.0)) * step(0.005, r1) * step(r1, maxRadius * 0.98);
             float rim2 = exp(-pow((distFromCenter - r2) / 0.024, 2.0)) * step(0.005, r2) * step(r2, maxRadius * 0.98);
-            float rim3 = exp(-pow((distFromCenter - r3) / 0.020, 2.0)) * step(0.005, r3) * step(r3, maxRadius * 0.98);
 
             vec3 rainbow1 = animeRainbow(distFromCenter * 4.0 - TSTicks * 0.08 * warpSign);
             vec3 rainbow2 = animeRainbow(distFromCenter * 5.5 - TSTicks * 0.11 * warpSign + 0.33);
 
             color += vec3(0.55, 0.85, 1.0) * rim1 * 0.75;
             color = mix(color, rainbow2, clamp(rim2 * 0.85, 0.0, 1.0));
-            color += rainbow1 * rim3 * 0.65;
+            color += rainbow1 * rim1 * 0.45;
             color += vec3(0.85, 0.95, 1.0) * flashIntensity;
 
             fragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
