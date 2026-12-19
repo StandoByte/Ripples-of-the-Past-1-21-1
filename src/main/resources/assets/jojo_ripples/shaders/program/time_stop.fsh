@@ -23,6 +23,23 @@ uniform vec3 Offset;
 uniform vec3 ColorScale;
 uniform float Saturation;
 
+float getAreaLight(vec2 uv) {
+    vec3 s1 = texture(DiffuseSampler, clamp(uv + vec2(0.05, 0.05), 0.001, 0.999)).rgb;
+    vec3 s2 = texture(DiffuseSampler, clamp(uv + vec2(-0.05, 0.05), 0.001, 0.999)).rgb;
+    vec3 s3 = texture(DiffuseSampler, clamp(uv + vec2(0.05, -0.05), 0.001, 0.999)).rgb;
+    vec3 s4 = texture(DiffuseSampler, clamp(uv + vec2(-0.05, -0.05), 0.001, 0.999)).rgb;
+
+    vec3 g1 = texture(DiffuseSampler, vec2(0.25, 0.25)).rgb;
+    vec3 g2 = texture(DiffuseSampler, vec2(0.75, 0.25)).rgb;
+    vec3 g3 = texture(DiffuseSampler, vec2(0.25, 0.75)).rgb;
+    vec3 g4 = texture(DiffuseSampler, vec2(0.75, 0.75)).rgb;
+
+    float localLuma = dot((s1 + s2 + s3 + s4) * 0.25, vec3(0.299, 0.587, 0.114));
+    float screenLuma = dot((g1 + g2 + g3 + g4) * 0.25, vec3(0.299, 0.587, 0.114));
+
+    return max(localLuma, screenLuma * 0.85);
+}
+
 vec3 desaturate(vec3 rgb) {
     float saturation = Saturation;
     float fadeIn = 1.0;
@@ -134,11 +151,11 @@ void main() {
                 float b = texture(DiffuseSampler, clamp(baseCoord - dirFromCenter * chromaShift, 0.001, 0.999)).b;
                 vec3 rgbNew = vec3(r, g, b);
 
-                float origLuma = dot(rgbNew, vec3(0.299, 0.587, 0.114));
+                float areaLight = getAreaLight(clamp(baseCoord, 0.001, 0.999));
                 vec3 invertedColor = 1.0 - rgbNew;
                 invertedColor = clamp((invertedColor - 0.5) * 1.25 + 0.5, 0.0, 1.0);
-                float nightClamp = mix(0.54, 1.0, smoothstep(0.04, 0.28, origLuma));
-                invertedColor *= nightClamp;
+                float lightClamp = mix(0.68, 1.0, smoothstep(0.05, 0.26, areaLight));
+                invertedColor *= lightClamp;
 
                 float broadRim = smoothstep(0.68, 0.99, edgeRatio);
                 float sharpEdge = smoothstep(0.92, 1.0, edgeRatio);
