@@ -23,6 +23,24 @@ uniform vec3 Offset;
 uniform vec3 ColorScale;
 uniform float Saturation;
 
+vec3 animeTimeStopPalette(vec3 rgb) {
+    float luma = dot(rgb, vec3(0.299, 0.587, 0.114));
+    vec3 inv = 1.0 - rgb;
+    vec3 shifted = vec3(inv.g * 0.85, inv.b * 1.15, inv.r * 1.05);
+    shifted = clamp((shifted - 0.5) * 1.45 + 0.5, 0.0, 1.0);
+
+    vec3 deepShadow = vec3(0.05, 0.03, 0.14);
+    vec3 midTone = mix(vec3(0.12, 0.65, 0.45), vec3(0.75, 0.15, 0.65), smoothstep(0.2, 0.8, shifted.r));
+    vec3 highLight = vec3(0.45, 0.95, 0.90);
+
+    vec3 graded = mix(deepShadow, midTone, smoothstep(0.03, 0.35, luma));
+    graded = mix(graded, highLight, smoothstep(0.45, 0.92, luma));
+
+    float nightPreserve = smoothstep(0.02, 0.25, luma);
+    vec3 finalTs = mix(deepShadow + shifted * 0.18, mix(shifted, graded, 0.58), nightPreserve);
+    return clamp(finalTs, 0.0, 1.0);
+}
+
 vec3 desaturate(vec3 rgb) {
     float saturation = Saturation;
     float fadeIn = 1.0;
@@ -134,11 +152,7 @@ void main() {
                 float b = texture(DiffuseSampler, clamp(baseCoord - dirFromCenter * chromaShift, 0.001, 0.999)).b;
                 vec3 rgbNew = vec3(r, g, b);
 
-                float origLuma = dot(rgbNew, vec3(0.299, 0.587, 0.114));
-                vec3 invertedColor = 1.0 - rgbNew;
-                invertedColor = clamp((invertedColor - 0.5) * 1.25 + 0.5, 0.0, 1.0);
-                float nightClamp = mix(0.42, 1.0, smoothstep(0.04, 0.28, origLuma));
-                invertedColor *= nightClamp;
+                vec3 invertedColor = animeTimeStopPalette(rgbNew);
 
                 float broadRim = smoothstep(0.68, 0.99, edgeRatio);
                 float sharpEdge = smoothstep(0.92, 1.0, edgeRatio);
