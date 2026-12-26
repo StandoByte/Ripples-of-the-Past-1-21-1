@@ -1,40 +1,43 @@
-package com.github.standobyte.jojo.mixin.stand.theworld.timestop;
-
-import java.util.function.Supplier;
+package com.github.standobyte.jojo.mixin.stand.theworld.timestop.client;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import com.github.standobyte.jojoimpl.stands.theworld.timestop.level.TimeStopLevelTracker;
+import com.github.standobyte.jojo.powersystem.standpower.entity.StandEntity;
+import com.github.standobyte.jojoimpl.stands.theworld.timestop.client.TimeStopClientState;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.Holder;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.util.profiling.ProfilerFiller;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.dimension.DimensionType;
-import net.minecraft.world.level.storage.WritableLevelData;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 
 @Mixin(ClientLevel.class)
-public abstract class ClientLevelMixin extends Level {
+public abstract class ClientLevelMixin {
 
-	protected ClientLevelMixin(WritableLevelData levelData, ResourceKey<Level> dimension,
-			RegistryAccess registryAccess, Holder<DimensionType> dimensionTypeRegistration,
-			Supplier<ProfilerFiller> profiler, boolean isClientSide, boolean isDebug, long biomeZoomSeed,
-			int maxChainedNeighborUpdates) {
-		super(levelData, dimension, 
-				registryAccess, dimensionTypeRegistration, 
-				profiler, isClientSide, isDebug, biomeZoomSeed,
-				maxChainedNeighborUpdates);
-	}
-
-	@Inject(method = "tickTime", at = @At("HEAD"), cancellable = true)
-	public void cancelDaylightCycle(CallbackInfo ci) {
-		if (TimeStopLevelTracker.hasATimeStop(this)) {
-			ci.cancel();
+	@Inject(method = "tickNonPassenger", at = @At("HEAD"), cancellable = true)
+	private void onTickNonPassenger(Entity entity, CallbackInfo ci) {
+		if (TimeStopClientState.isTimeStopped && !TimeStopClientState.canSeeInStoppedTime) {
+			if (entity != Minecraft.getInstance().player) {
+				entity.setOldPosAndRot();
+				entity.xOld = entity.getX();
+				entity.yOld = entity.getY();
+				entity.zOld = entity.getZ();
+				entity.yRotO = entity.getYRot();
+				entity.xRotO = entity.getXRot();
+				if (entity instanceof LivingEntity living) {
+					living.yBodyRotO = living.yBodyRot;
+					living.yHeadRotO = living.yHeadRot;
+					living.attackAnim = 0.0F;
+					living.oAttackAnim = 0.0F;
+					living.walkAnimation.setSpeed(0.0F);
+				}
+				if (entity instanceof StandEntity stand) {
+					stand.rotO.rememberAngles(stand);
+				}
+				ci.cancel();
+			}
 		}
 	}
 }

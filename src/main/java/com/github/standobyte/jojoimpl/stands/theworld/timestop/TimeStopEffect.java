@@ -12,6 +12,7 @@ import com.github.standobyte.jojo.entityattachment.custom_effect.EntityCustomEff
 import com.github.standobyte.jojo.entityattachment.syncheddata.SynchedDataExtended;
 import com.github.standobyte.jojo.init.ModDataAttachmentTypes;
 import com.github.standobyte.jojo.init.power.ModStandAbilities;
+import com.github.standobyte.jojo.init.power.ModStands;
 import com.github.standobyte.jojo.network.s2c.EntityDirectPosNoLerpPacket;
 import com.github.standobyte.jojo.powersystem.ability.AbilityId;
 import com.github.standobyte.jojo.powersystem.ability.cooldown.AbilityCooldownTracker;
@@ -41,238 +42,255 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-// FIXME time stop in NBT
-/*
- * - don't save this effect if the player logs out in multiplayer (only keep in singleplayer)
- * - when loading the effect from NBT in singleplayer, no entities have been loaded yet, 
- *   so TimeStopLevelTracker#add does nothing - defer the call somehow
- */
 public class TimeStopEffect extends StandEffectInstance implements TimeStopInstance {
-	@Nullable public AbilityId timeStopAbility;
-	public boolean playedFX = false;
-	public boolean playedResumeFX = false;
-	public int duration = 100;
-	public float cooldownMultiplier = 3;
-	public ChunkPos initialPos;
-	public int tsTicks = 0;
+    @Nullable public AbilityId timeStopAbility;
+    public boolean playedFX = false;
+    public boolean playedResumeFX = false;
+    public int duration = 100;
+    public float cooldownMultiplier = 3;
+    public ChunkPos initialPos;
+    public int tsTicks = 0;
+    public int windupTicks = 0;
 
-	public TimeStopEffect(EntityCustomEffectType<?> effectType) {
-		super(effectType);
-	}
-	
-	@Override
-	public void setEntity(Entity entity) {
-		super.setEntity(entity);
-		this.initialPos = entity.chunkPosition();
-	}
+    public TimeStopEffect(EntityCustomEffectType<?> effectType) {
+        super(effectType);
+    }
 
-	@Override public ChunkPos center() { return initialPos; }
-	public static final int CHUNK_RANGE = 12;
-	@Override public int chunkRange() { return CHUNK_RANGE; }
-	
-	
-	public static final int TIME_RESUME_SOUND_TICKS = 10;
-	public static final int TIME_RESUME_VOICELINE_TICKS = 30;
+    @Override
+    public void setEntity(Entity entity) {
+        super.setEntity(entity);
+        this.initialPos = entity.chunkPosition();
+    }
 
-	@Override
-	protected void start() {
-		if (this.level != null && !level.isClientSide()) {
-			TimeStopLevelTracker levelTracker = level.getData(ModDataAttachmentTypes.TIME_STOP_LEVEL_TRACKER);
-			ReuseableStream<TimeStopEffect> otherEffects = new ReuseableStream<>(
-					levelTracker.getEffects().stream());
-			levelTracker.add(this);
+    @Override public ChunkPos center() { return initialPos; }
+    public static final int CHUNK_RANGE = 12;
+    @Override public int chunkRange() { return CHUNK_RANGE; }
 
-			TimeStopVFXPacket vfxPacket = shaderPacket(!playedFX ? TimeStopVFXState.STARTUP : TimeStopVFXState.ACTIVE);
-			Stream<ServerPlayer> sendTo = ((ServerLevel) level).players().stream()
-					.filter(player -> {
-						BlockPos pos = player.blockPosition();
-						return isInRange(pos) && getCanSeeInTimeStopVar(player) 
-								&& !otherEffects.getStream().anyMatch(effect -> effect.isInRange(pos));
-					});
-			PacketDistributor2.sendToPlayers(level, sendTo, vfxPacket);
+    public static final int TIME_RESUME_SOUND_TICKS = 10;
+    public static final int TIME_RESUME_VOICELINE_TICKS = 30;
 
-			if (!playedFX) {
-				playedFX = true;
-			}
-		}
-	}
+    public int getWindupTicks() {
+        return 23;
+    }
 
-	@Override
-	protected void tick() {
-		tsTicks++;
-		if (!level.isClientSide()) {
-			if (tsTicks >= duration) {
-				this.remove();
-				return;
-			}
-			if (tsTicks == duration - TIME_RESUME_SOUND_TICKS) {
-				doTimeResumeFX();
-			}
-		}
-	}
-	
-	public void doTimeResumeFX() {
-		if (!playedResumeFX) {
-			ReuseableStream<TimeStopEffect> otherEffects = new ReuseableStream<>(
-					TimeStopLevelTracker.get(level).getEffects().stream()
-					.filter(effect -> effect != this));
-			
-			TimeStopVFXPacket vfxPacket = shaderPacket(TimeStopVFXState.FADE_OUT);
-			Stream<ServerPlayer> sendTo = ((ServerLevel) level).players().stream()
-					.filter(player -> {
-						BlockPos pos = player.blockPosition();
-						return isInRange(pos) && getCanSeeInTimeStopVar(player) 
-								&& !otherEffects.getStream().anyMatch(effect -> effect.isInRange(pos));
-					});
-			PacketDistributor2.sendToPlayers(level, sendTo, vfxPacket);
-			playedResumeFX = true;
-		}
-	}
-	
-	public TimeStopVFXPacket shaderPacket(TimeStopVFXState state) {
-		LivingEntity user = getStandUser();
-		StandPower userPower = getUserPower();
-		Optional<StandInstance> stand = userPower != null ? userPower.getStandInstance() : Optional.empty();
-		
-		ResourceLocation standId = stand.map(StandInstance::getStandId).orElseGet(() -> JojoMod.resLoc("the_world"));
-		Optional<ResourceLocation> selectedSkin = stand.flatMap(StandInstance::getSelectedSkin);
-		Optional<Vec3> pos = user != null ? Optional.of(user.position()) : Optional.empty();
-		int userId = user != null ? user.getId() : -1;
-		
-		return new TimeStopVFXPacket(standId, selectedSkin, pos, userId, state);
-	}
+    public boolean isInWindupPhase() {
+        return windupTicks < getWindupTicks();
+    }
 
-	@Override
-	protected void stop() {
-		if (this.level != null && !level.isClientSide()) {
-			TimeStopLevelTracker levelTracker = level.getData(ModDataAttachmentTypes.TIME_STOP_LEVEL_TRACKER);
-			levelTracker.remove(this);
-			
-			if (timeStopAbility != null) {
-				int cooldown = (int) (tickCount * cooldownMultiplier);
-				AbilityCooldownTracker.setCooldown(getStandUser(), timeStopAbility, cooldown);
-			}
-		}
-	}
-	
-	
-	public static boolean canEntityTickInStoppedTime(Entity entity) {
-		if (entity instanceof LivingEntity living) {
-			LivingEntity standUser = StandUtil.getStandUser(living);
-			if (standUser.isSpectator() || standUser instanceof Player player && player.isCreative()) {
-				return true;
-			}
-			
-			StandPower standPower = StandPower.get(standUser);
-			if (standPower != null) {
-				TimeStopEffect entityCurTimeStop = standPower.userStandEffects.getEffectOfType(ModStandAbilities.EFFECT_TIME_STOP.get())
-						.orElse(null);
-				if (entityCurTimeStop != null && !entityCurTimeStop.isStopped()) {
-					return true;
-				}
-			}
-		}
-		
-		return false;
-	}
-	
-	public static boolean canEntitySeeInStoppedTime(LivingEntity entity) {
-		return true;
-//		StandPower standPower = StandPower.get(entity);
-//		if (standPower != null) {
-//			var unlockedSkills = standPower.getCurTypeData();
-//			if (unlockedSkills.isSkillUnlocked("time_stop")) {
-//				return true;
-//			}
-//		}
-//		return false;
-	}
+    @Override
+    protected void start() {
+        if (this.level != null && !level.isClientSide()) {
+            TimeStopLevelTracker levelTracker = level.getData(ModDataAttachmentTypes.TIME_STOP_LEVEL_TRACKER);
+            ReuseableStream<TimeStopEffect> otherEffects = new ReuseableStream<>(
+                    levelTracker.getEffects().stream());
+            levelTracker.add(this);
 
+            TimeStopVFXPacket vfxPacket = shaderPacket(!playedFX ? TimeStopVFXState.STARTUP : TimeStopVFXState.ACTIVE);
+            Stream<ServerPlayer> sendTo = ((ServerLevel) level).players().stream()
+                    .filter(player -> {
+                        BlockPos pos = player.blockPosition();
+                        return isInRange(pos) && getCanSeeInTimeStopVar(player)
+                                && !otherEffects.getStream().anyMatch(effect -> effect.isInRange(pos));
+                    });
+            PacketDistributor2.sendToPlayers(level, sendTo, vfxPacket);
 
+            if (!playedFX) {
+                playedFX = true;
+            }
+        }
+    }
 
-	// copypasted from the BlockPos codec
-	public static final Codec<ChunkPos> FUCK_MY_LIFE = Codec.INT_STREAM.<ChunkPos>comapFlatMap(
-			intStream -> Util.fixedSize(intStream, 2).map(arr -> new ChunkPos(arr[0], arr[1])),
-			chunkPos -> IntStream.of(chunkPos.x, chunkPos.z))
-			.stable() /* unlike my mental state */;
+    @Override
+    protected void tick() {
+        int windup = getWindupTicks();
+        if (windupTicks < windup) {
+            windupTicks++;
+            return;
+        }
 
-	
-	@Override
-	public void writeAdditionalPacketData(FriendlyByteBuf buf, boolean sendingToUser) {
-		super.writeAdditionalPacketData(buf, sendingToUser);
-		buf.writeVarInt(tsTicks);
-	}
+        tsTicks++;
+        if (!level.isClientSide()) {
+            if (tsTicks >= duration) {
+                this.remove();
+                return;
+            }
+            if (tsTicks == duration - TIME_RESUME_SOUND_TICKS) {
+                doTimeResumeFX();
+            }
+        }
+    }
 
-	@Override
-	public void readAdditionalPacketData(FriendlyByteBuf buf, boolean clientIsUser) {
-		super.readAdditionalPacketData(buf, clientIsUser);
-		tsTicks = buf.readVarInt();
-	}
-	
-	@Override
-	protected void writeAdditionalSaveData(CompoundTag nbt) {
-		super.writeAdditionalSaveData(nbt);
-		nbt.putInt("TSTicks", tsTicks);
-		nbt.putInt("Duration", duration);
-		nbt.putFloat("CooldownMult", cooldownMultiplier);
-		nbt.putBoolean("PlayedFX", playedFX);
-		nbt.putBoolean("PlayedResumeFX", playedResumeFX);
-		NBTUtil.put(nbt, "Pos", initialPos, FUCK_MY_LIFE);
-		if (timeStopAbility != null) {
-			nbt.putString("Ability", timeStopAbility.toString());
-		}
-	}
+    public void doTimeResumeFX() {
+        if (!playedResumeFX) {
+            ReuseableStream<TimeStopEffect> otherEffects = new ReuseableStream<>(
+                    TimeStopLevelTracker.get(level).getEffects().stream()
+                    .filter(effect -> effect != this));
 
-	@Override
-	protected void readAdditionalSaveData(CompoundTag nbt) {
-		super.readAdditionalSaveData(nbt);
-		tsTicks = nbt.getInt("TSTicks");
-		duration = nbt.getInt("Duration");
-		cooldownMultiplier = nbt.getFloat("CooldownMult");
-		playedFX = nbt.getBoolean("PlayedFX");
-		playedResumeFX = nbt.getBoolean("PlayedResumeFX");
-		initialPos = NBTUtil.getOptional(nbt, "Pos", FUCK_MY_LIFE).orElseThrow();
-		timeStopAbility = NBTUtil.getElementOptional(nbt, "Ability", StringTag.class)
-				.map(strTag -> AbilityId.parse(strTag.toString())).orElse(null);
-	}
-	
-	
-	public static void setTimeStopState(Entity entity, boolean isInTimeStop, boolean isFrozen, boolean canSee) {
-		JojoModEntityVariables<?> variables;
-		if (isInTimeStop) {
-			variables = JojoModEntityVariables.get(entity);
-			variables.synchedData.set(JojoModEntityVariables.INSIDE_TIME_STOP_ZONE.param, true);
-			variables.synchedData.set(JojoModEntityVariables.STOPPED_IN_TIME.param, isFrozen);
-			variables.synchedData.set(JojoModEntityVariables.CAN_SEE_IN_STOPPED_TIME.param, canSee);
-			if (isFrozen) {
-				// should prevent the old position desync if the entity was moving at high speed
-				PacketDistributor.sendToPlayersTrackingEntityAndSelf(entity, new EntityDirectPosNoLerpPacket(entity.getId(), entity.position()));
-			}
-		}
-		else {
-			variables = JojoModEntityVariables.getIfPresent(entity);
-			if (variables != null) {
-				variables.synchedData.set(JojoModEntityVariables.INSIDE_TIME_STOP_ZONE.param, false);
-				variables.synchedData.set(JojoModEntityVariables.STOPPED_IN_TIME.param, false);
-				variables.synchedData.set(JojoModEntityVariables.CAN_SEE_IN_STOPPED_TIME.param, true);
-			}
-		}
-		
-		if (variables != null && entity.isAddedToLevel()) {
-			SynchedDataExtended.tickSyncDirtyData(variables.synchedData.getDataSyncher(), entity);
-		}
-	}
-	
-	public static boolean getIsInsideTimeStop(Entity entity) {
-		return JojoModEntityVariables.INSIDE_TIME_STOP_ZONE.get(JojoModEntityVariables.getSynchedIfPresent(entity));
-	}
-	
-	public static boolean getIsFrozenInTime(Entity entity) {
-		return JojoModEntityVariables.STOPPED_IN_TIME.get(JojoModEntityVariables.getSynchedIfPresent(entity));
-	}
-	
-	public static boolean getCanSeeInTimeStopVar(Entity entity) {
-		return JojoModEntityVariables.CAN_SEE_IN_STOPPED_TIME.get(JojoModEntityVariables.getSynchedIfPresent(entity));
-	}
+            TimeStopVFXPacket vfxPacket = shaderPacket(TimeStopVFXState.FADE_OUT);
+            Stream<ServerPlayer> sendTo = ((ServerLevel) level).players().stream()
+                    .filter(player -> {
+                        BlockPos pos = player.blockPosition();
+                        return isInRange(pos) && getCanSeeInTimeStopVar(player)
+                                && !otherEffects.getStream().anyMatch(effect -> effect.isInRange(pos));
+                    });
+            PacketDistributor2.sendToPlayers(level, sendTo, vfxPacket);
+            playedResumeFX = true;
+        }
+    }
 
+    public TimeStopVFXPacket shaderPacket(TimeStopVFXState state) {
+        LivingEntity user = getStandUser();
+        StandPower userPower = getUserPower();
+        Optional<StandInstance> stand = userPower != null ? userPower.getStandInstance() : Optional.empty();
+
+        ResourceLocation standId = stand.map(StandInstance::getStandId).orElseGet(() -> JojoMod.resLoc("the_world"));
+        Optional<ResourceLocation> selectedSkin = stand.flatMap(StandInstance::getSelectedSkin);
+        Optional<Vec3> pos = user != null ? Optional.of(user.position()) : Optional.empty();
+        int userId = user != null ? user.getId() : -1;
+
+        return new TimeStopVFXPacket(standId, selectedSkin, pos, userId, duration, state);
+    }
+
+    @Override
+    protected void stop() {
+        if (this.level != null && !level.isClientSide()) {
+            TimeStopLevelTracker levelTracker = level.getData(ModDataAttachmentTypes.TIME_STOP_LEVEL_TRACKER);
+            levelTracker.remove(this);
+
+            if (timeStopAbility != null) {
+                int effectiveTicks = Math.max(1, tsTicks);
+                int cooldown = (int) (effectiveTicks * cooldownMultiplier);
+                AbilityCooldownTracker.setCooldown(getStandUser(), timeStopAbility, cooldown);
+            }
+        }
+    }
+
+    public static boolean canEntityTickInStoppedTime(Entity entity) {
+        if (entity instanceof LivingEntity living) {
+            LivingEntity standUser = StandUtil.getStandUser(living);
+            if (standUser.isSpectator() || standUser instanceof Player player && player.isCreative()) {
+                return true;
+            }
+
+            StandPower standPower = StandPower.get(standUser);
+            if (standPower != null) {
+                TimeStopEffect entityCurTimeStop = standPower.userStandEffects.getEffectOfType(ModStandAbilities.EFFECT_TIME_STOP.get())
+                        .orElse(null);
+                if (entityCurTimeStop != null && !entityCurTimeStop.isStopped()) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    public static boolean canEntitySeeInStoppedTime(LivingEntity entity) {
+        if (canEntityTickInStoppedTime(entity)) {
+            return true;
+        }
+
+        LivingEntity standUser = StandUtil.getStandUser(entity);
+        StandPower standPower = StandPower.get(standUser);
+        if (standPower != null) {
+            ResourceLocation standId = standPower.getStandInstance()
+                    .map(StandInstance::getStandId)
+                    .orElse(null);
+            if (standId != null && (standId.equals(ModStands.THE_WORLD.getId())
+                    || standId.equals(ModStands.STAR_PLATINUM.getId()))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public static final Codec<ChunkPos> FUCK_MY_LIFE = Codec.INT_STREAM.<ChunkPos>comapFlatMap(
+            intStream -> Util.fixedSize(intStream, 2).map(arr -> new ChunkPos(arr[0], arr[1])),
+            chunkPos -> IntStream.of(chunkPos.x, chunkPos.z))
+            .stable();
+
+    @Override
+    public void writeAdditionalPacketData(FriendlyByteBuf buf, boolean sendingToUser) {
+        super.writeAdditionalPacketData(buf, sendingToUser);
+        buf.writeVarInt(tsTicks);
+        buf.writeVarInt(windupTicks);
+    }
+
+    @Override
+    public void readAdditionalPacketData(FriendlyByteBuf buf, boolean clientIsUser) {
+        super.readAdditionalPacketData(buf, clientIsUser);
+        tsTicks = buf.readVarInt();
+        windupTicks = buf.readVarInt();
+    }
+
+    @Override
+    protected void writeAdditionalSaveData(CompoundTag nbt) {
+        super.writeAdditionalSaveData(nbt);
+        nbt.putInt("TSTicks", tsTicks);
+        nbt.putInt("WindupTicks", windupTicks);
+        nbt.putInt("Duration", duration);
+        nbt.putFloat("CooldownMult", cooldownMultiplier);
+        nbt.putBoolean("PlayedFX", playedFX);
+        nbt.putBoolean("PlayedResumeFX", playedResumeFX);
+        NBTUtil.put(nbt, "Pos", initialPos, FUCK_MY_LIFE);
+        if (timeStopAbility != null) {
+            nbt.putString("Ability", timeStopAbility.toString());
+        }
+    }
+
+    @Override
+    protected void readAdditionalSaveData(CompoundTag nbt) {
+        super.readAdditionalSaveData(nbt);
+        tsTicks = nbt.getInt("TSTicks");
+        windupTicks = nbt.getInt("WindupTicks");
+        duration = nbt.getInt("Duration");
+        cooldownMultiplier = nbt.getFloat("CooldownMult");
+        playedFX = nbt.getBoolean("PlayedFX");
+        playedResumeFX = nbt.getBoolean("PlayedResumeFX");
+        initialPos = NBTUtil.getOptional(nbt, "Pos", FUCK_MY_LIFE).orElseThrow();
+        timeStopAbility = NBTUtil.getElementOptional(nbt, "Ability", StringTag.class)
+                .map(strTag -> AbilityId.parse(strTag.toString())).orElse(null);
+    }
+
+    public static void setTimeStopState(Entity entity, boolean isInTimeStop, boolean isFrozen, boolean canSee) {
+        JojoModEntityVariables<?> variables;
+        if (isInTimeStop) {
+            variables = JojoModEntityVariables.get(entity);
+            variables.synchedData.set(JojoModEntityVariables.INSIDE_TIME_STOP_ZONE.param, true);
+            variables.synchedData.set(JojoModEntityVariables.STOPPED_IN_TIME.param, isFrozen);
+            variables.synchedData.set(JojoModEntityVariables.CAN_SEE_IN_STOPPED_TIME.param, canSee);
+            if (isFrozen) {
+                PacketDistributor.sendToPlayersTrackingEntityAndSelf(entity, new EntityDirectPosNoLerpPacket(entity.getId(), entity.position()));
+            }
+        }
+        else {
+            variables = JojoModEntityVariables.getIfPresent(entity);
+            if (variables != null) {
+                variables.synchedData.set(JojoModEntityVariables.INSIDE_TIME_STOP_ZONE.param, false);
+                variables.synchedData.set(JojoModEntityVariables.STOPPED_IN_TIME.param, false);
+                variables.synchedData.set(JojoModEntityVariables.CAN_SEE_IN_STOPPED_TIME.param, true);
+            }
+        }
+
+        if (variables != null && entity.isAddedToLevel()) {
+            SynchedDataExtended.tickSyncDirtyData(variables.synchedData.getDataSyncher(), entity);
+        }
+
+        if (!isInTimeStop || !isFrozen) {
+            TimeStopEventSubscriber.releasePendingDamage(entity);
+        }
+    }
+
+    public static boolean getIsInsideTimeStop(Entity entity) {
+        return JojoModEntityVariables.INSIDE_TIME_STOP_ZONE.get(JojoModEntityVariables.getSynchedIfPresent(entity));
+    }
+
+    public static boolean getIsFrozenInTime(Entity entity) {
+        return JojoModEntityVariables.STOPPED_IN_TIME.get(JojoModEntityVariables.getSynchedIfPresent(entity));
+    }
+
+    public static boolean getCanSeeInTimeStopVar(Entity entity) {
+        return JojoModEntityVariables.CAN_SEE_IN_STOPPED_TIME.get(JojoModEntityVariables.getSynchedIfPresent(entity));
+    }
 }
